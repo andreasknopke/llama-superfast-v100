@@ -1,0 +1,2244 @@
+{
+ "meta": {
+  "date": "2026-12-23 06:44:13",
+  "sizes": [
+   8192,
+   32768,
+   65536,
+   131072,
+   262144,
+   524288
+  ],
+  "max_tokens": 256,
+  "gpu": "Tesla V100-SXM2-32GB"
+ },
+ "points": [
+  {
+   "engine": "vrd",
+   "target_tokens": 8192,
+   "prompt_chars": 40131,
+   "prompt_tokens": 8208,
+   "usage": {
+    "completion_tokens": 256,
+    "completion_tokens_details": {
+     "reasoning_tokens": 253
+    },
+    "prompt_tokens": 8208,
+    "prompt_tokens_details": {
+     "cached_tokens": 64
+    },
+    "total_tokens": 8464
+   },
+   "timings": {
+    "cache_n": 64,
+    "draft_n": 282,
+    "draft_n_accepted": 247,
+    "predicted_ms": 689.126994,
+    "predicted_n": 256,
+    "predicted_per_second": 370.0333932935444,
+    "predicted_per_token_ms": 2.7024588,
+    "prompt_ms": 4629.003878,
+    "prompt_n": 8144,
+    "prompt_per_second": 1759.3417967752239,
+    "prompt_per_token_ms": 0.5683943858055011
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 256,
+   "wall_s": 5.328,
+   "sample": "The history of the region is shaped by its geography. Rivers provided the first\nhighways, and settlements clustered wher",
+   "tag": "",
+   "kind": "prose"
+  },
+  {
+   "engine": "vrd",
+   "target_tokens": 32768,
+   "prompt_chars": 159324,
+   "prompt_tokens": 32164,
+   "usage": {
+    "completion_tokens": 256,
+    "completion_tokens_details": {
+     "reasoning_tokens": 253
+    },
+    "prompt_tokens": 32164,
+    "prompt_tokens_details": {
+     "cached_tokens": 64
+    },
+    "total_tokens": 32420
+   },
+   "timings": {
+    "cache_n": 64,
+    "draft_n": 622,
+    "draft_n_accepted": 175,
+    "predicted_ms": 2694.483885,
+    "predicted_n": 256,
+    "predicted_per_second": 94.63778997512912,
+    "predicted_per_token_ms": 10.566603470588236,
+    "prompt_ms": 18823.677346,
+    "prompt_n": 32100,
+    "prompt_per_second": 1705.2990980437303,
+    "prompt_per_token_ms": 0.5864073939563863
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 256,
+   "wall_s": 21.528,
+   "sample": "We need to respond. The user prompt: They gave a huge repeated text. Then: \"Continue this chronicle in the same style fo",
+   "tag": "",
+   "kind": "prose"
+  },
+  {
+   "engine": "vrd",
+   "target_tokens": 65536,
+   "prompt_chars": 318249,
+   "prompt_tokens": 64103,
+   "usage": {
+    "completion_tokens": 256,
+    "completion_tokens_details": {
+     "reasoning_tokens": 253
+    },
+    "prompt_tokens": 64103,
+    "prompt_tokens_details": {
+     "cached_tokens": 64
+    },
+    "total_tokens": 64359
+   },
+   "timings": {
+    "cache_n": 64,
+    "draft_n": 591,
+    "draft_n_accepted": 173,
+    "predicted_ms": 4145.652368999999,
+    "predicted_n": 256,
+    "predicted_per_second": 61.51022259049431,
+    "predicted_per_token_ms": 16.257460270588233,
+    "prompt_ms": 38321.92509,
+    "prompt_n": 64039,
+    "prompt_per_second": 1671.0799326913461,
+    "prompt_per_token_ms": 0.5984154201346055
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 256,
+   "wall_s": 42.485,
+   "sample": "We need to respond. The user prompt: They gave a huge repeated text. Then \"The hist\" truncated. Then \"Continue this chro",
+   "tag": "",
+   "kind": "prose"
+  },
+  {
+   "engine": "vrd",
+   "target_tokens": 131072,
+   "prompt_chars": 636099,
+   "prompt_tokens": 127987,
+   "usage": {
+    "completion_tokens": 256,
+    "completion_tokens_details": {
+     "reasoning_tokens": 253
+    },
+    "prompt_tokens": 127987,
+    "prompt_tokens_details": {
+     "cached_tokens": 64
+    },
+    "total_tokens": 128243
+   },
+   "timings": {
+    "cache_n": 64,
+    "draft_n": 541,
+    "draft_n_accepted": 184,
+    "predicted_ms": 5404.497842,
+    "predicted_n": 256,
+    "predicted_per_second": 47.182921976268965,
+    "predicted_per_token_ms": 21.194109184313724,
+    "prompt_ms": 88230.221044,
+    "prompt_n": 127923,
+    "prompt_per_second": 1449.8773604591265,
+    "prompt_per_token_ms": 0.6897135076882187
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 256,
+   "wall_s": 93.664,
+   "sample": "We need to respond. The user prompt: They gave a huge repeated text. Then: \"Continue this chronicle in the same style fo",
+   "tag": "",
+   "kind": "prose"
+  },
+  {
+   "engine": "vrd",
+   "target_tokens": 262144,
+   "prompt_chars": 1271798,
+   "prompt_tokens": 255750,
+   "usage": {
+    "completion_tokens": 256,
+    "completion_tokens_details": {
+     "reasoning_tokens": 253
+    },
+    "prompt_tokens": 255750,
+    "prompt_tokens_details": {
+     "cached_tokens": 64
+    },
+    "total_tokens": 256006
+   },
+   "timings": {
+    "cache_n": 64,
+    "draft_n": 578,
+    "draft_n_accepted": 182,
+    "predicted_ms": 5029.632734,
+    "predicted_n": 256,
+    "predicted_per_second": 50.69952688120071,
+    "predicted_per_token_ms": 19.7240499372549,
+    "prompt_ms": 187070.658603,
+    "prompt_n": 255686,
+    "prompt_per_second": 1366.7883670769288,
+    "prompt_per_token_ms": 0.73164216501099
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 256,
+   "wall_s": 192.158,
+   "sample": "We need to respond. The user prompt: huge repeated text. Then \"Continue this chronicle in the same style for as long as ",
+   "tag": "",
+   "kind": "prose"
+  },
+  {
+   "engine": "vrd",
+   "target_tokens": 524288,
+   "prompt_chars": 2543196,
+   "prompt_tokens": 511275,
+   "usage": {
+    "completion_tokens": 256,
+    "completion_tokens_details": {
+     "reasoning_tokens": 253
+    },
+    "prompt_tokens": 511275,
+    "prompt_tokens_details": {
+     "cached_tokens": 64
+    },
+    "total_tokens": 511531
+   },
+   "timings": {
+    "cache_n": 64,
+    "draft_n": 428,
+    "draft_n_accepted": 206,
+    "predicted_ms": 3843.4047910000004,
+    "predicted_n": 256,
+    "predicted_per_second": 66.34742210789943,
+    "predicted_per_token_ms": 15.072175650980393,
+    "prompt_ms": 379549.427997,
+    "prompt_n": 511211,
+    "prompt_per_second": 1346.8891329854425,
+    "prompt_per_token_ms": 0.74245160608242
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 256,
+   "wall_s": 383.515,
+   "sample": "We need to respond. The user prompt: The history of the region is shaped by its geography... repeated many times. Then a",
+   "tag": "",
+   "kind": "prose"
+  },
+  {
+   "engine": "vrd",
+   "target_tokens": 4096,
+   "prompt_chars": 20265,
+   "prompt_tokens": 3344,
+   "usage": {
+    "completion_tokens": 128,
+    "completion_tokens_details": {
+     "reasoning_tokens": 125
+    },
+    "prompt_tokens": 3344,
+    "prompt_tokens_details": {
+     "cached_tokens": 64
+    },
+    "total_tokens": 3472
+   },
+   "timings": {
+    "cache_n": 64,
+    "draft_n": 134,
+    "draft_n_accepted": 129,
+    "predicted_ms": 310.912918,
+    "predicted_n": 128,
+    "predicted_per_second": 408.47450410535856,
+    "predicted_per_token_ms": 2.448133212598425,
+    "prompt_ms": 2084.253442,
+    "prompt_n": 3280,
+    "prompt_per_second": 1573.7049698008846,
+    "prompt_per_token_ms": 0.6354431225609757
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 128,
+   "wall_s": 2.398,
+   "sample": "def process_batch_0(items, config):\n    \"\"\"Process a batch of items with the given configuration.\"\"\"\n    results = []\n  ",
+   "tag": "kind_code",
+   "kind": "code"
+  },
+  {
+   "engine": "vrd",
+   "target_tokens": 4096,
+   "prompt_chars": 20265,
+   "prompt_tokens": 3157,
+   "usage": {
+    "completion_tokens": 128,
+    "completion_tokens_details": {
+     "reasoning_tokens": 125
+    },
+    "prompt_tokens": 3157,
+    "prompt_tokens_details": {
+     "cached_tokens": 64
+    },
+    "total_tokens": 3285
+   },
+   "timings": {
+    "cache_n": 64,
+    "draft_n": 134,
+    "draft_n_accepted": 129,
+    "predicted_ms": 423.000435,
+    "predicted_n": 128,
+    "predicted_per_second": 300.23609786595136,
+    "predicted_per_token_ms": 3.3307120866141733,
+    "prompt_ms": 1868.66989,
+    "prompt_n": 3093,
+    "prompt_per_second": 1655.1880118323093,
+    "prompt_per_token_ms": 0.6041609731652118
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 128,
+   "wall_s": 2.294,
+   "sample": "The history of the region is shaped by its geography. Rivers provided the first\nhighways, and settlements clustered wher",
+   "tag": "kind_prose",
+   "kind": "prose"
+  },
+  {
+   "engine": "vrd",
+   "target_tokens": 4096,
+   "prompt_chars": 20265,
+   "prompt_tokens": 3466,
+   "usage": {
+    "completion_tokens": 128,
+    "completion_tokens_details": {
+     "reasoning_tokens": 125
+    },
+    "prompt_tokens": 3466,
+    "prompt_tokens_details": {
+     "cached_tokens": 64
+    },
+    "total_tokens": 3594
+   },
+   "timings": {
+    "cache_n": 64,
+    "draft_n": 134,
+    "draft_n_accepted": 129,
+    "predicted_ms": 308.204539,
+    "predicted_n": 128,
+    "predicted_per_second": 412.06401570873686,
+    "predicted_per_token_ms": 2.4268073937007877,
+    "prompt_ms": 2153.769519,
+    "prompt_n": 3402,
+    "prompt_per_second": 1579.5562013430092,
+    "prompt_per_token_ms": 0.6330892178130512
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 128,
+   "wall_s": 2.465,
+   "sample": "Let me work through this step by step. First, I need to consider what the problem\nis actually asking. The surface readin",
+   "tag": "kind_thinking",
+   "kind": "thinking"
+  },
+  {
+   "engine": "vrd",
+   "target_tokens": 4096,
+   "prompt_chars": 20265,
+   "prompt_tokens": 4539,
+   "usage": {
+    "completion_tokens": 128,
+    "completion_tokens_details": {
+     "reasoning_tokens": 125
+    },
+    "prompt_tokens": 4539,
+    "prompt_tokens_details": {
+     "cached_tokens": 64
+    },
+    "total_tokens": 4667
+   },
+   "timings": {
+    "cache_n": 64,
+    "draft_n": 134,
+    "draft_n_accepted": 123,
+    "predicted_ms": 316.313162,
+    "predicted_n": 128,
+    "predicted_per_second": 401.50083922211246,
+    "predicted_per_token_ms": 2.4906548188976374,
+    "prompt_ms": 2803.013703,
+    "prompt_n": 4475,
+    "prompt_per_second": 1596.495941211601,
+    "prompt_per_token_ms": 0.6263717772067039
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 128,
+   "wall_s": 3.122,
+   "sample": "# What this fork changed, and why\n\nThe design notes of every change on top of [bitexploder/llama-superfast-v100](https:/",
+   "tag": "kind_docs",
+   "kind": "docs"
+  },
+  {
+   "engine": "bwe_iq4_rf",
+   "target_tokens": 8192,
+   "prompt_chars": 40131,
+   "prompt_tokens": 8243,
+   "usage": {
+    "completion_tokens": 256,
+    "prompt_tokens": 8243,
+    "total_tokens": 8499,
+    "prompt_tokens_details": {
+     "cached_tokens": 145
+    },
+    "ridgefill": {
+     "n_prompt": 8243,
+     "n_prefix": 0,
+     "n_filled": 0,
+     "n_exact_prefix": 0,
+     "n_cached_exact_prefix": 0,
+     "n_exact_tail": 8243,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.0,
+     "macs_exact": 216437917696000.0,
+     "macs_ridgefill": 216437917696000.0,
+     "mac_share_skipped": 0.0,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    }
+   },
+   "timings": {
+    "cache_n": 145,
+    "prompt_n": 8098,
+    "prompt_ms": 6699.302,
+    "prompt_per_token_ms": 0.8272785873055075,
+    "prompt_per_second": 1208.7826463115114,
+    "predicted_n": 256,
+    "predicted_ms": 1739.569,
+    "predicted_per_token_ms": 6.821839215686274,
+    "predicted_per_second": 146.5880341624851,
+    "ridgefill": {
+     "n_prompt": 8243,
+     "n_prefix": 0,
+     "n_filled": 0,
+     "n_exact_prefix": 0,
+     "n_cached_exact_prefix": 0,
+     "n_exact_tail": 8243,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.0,
+     "macs_exact": 216437917696000.0,
+     "macs_ridgefill": 216437917696000.0,
+     "mac_share_skipped": 0.0,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    },
+    "draft_n": 240,
+    "draft_n_accepted": 219
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 256,
+   "wall_s": 8.463,
+   "sample": "The history of the region is shaped by its geography. Rivers provided the first\nhighways, and settlements clustered wher",
+   "tag": "",
+   "kind": "prose"
+  },
+  {
+   "engine": "bwe_iq4_rf",
+   "target_tokens": 32768,
+   "prompt_chars": 159324,
+   "prompt_tokens": 32199,
+   "usage": {
+    "completion_tokens": 256,
+    "prompt_tokens": 32199,
+    "total_tokens": 32455,
+    "prompt_tokens_details": {
+     "cached_tokens": 145
+    },
+    "ridgefill": {
+     "n_prompt": 32199,
+     "n_prefix": 0,
+     "n_filled": 0,
+     "n_exact_prefix": 0,
+     "n_cached_exact_prefix": 0,
+     "n_exact_tail": 32199,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.0,
+     "macs_exact": 886524300886016.0,
+     "macs_ridgefill": 886524300886016.0,
+     "mac_share_skipped": 0.0,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    }
+   },
+   "timings": {
+    "cache_n": 145,
+    "prompt_n": 32054,
+    "prompt_ms": 26836.435,
+    "prompt_per_token_ms": 0.8372257752542585,
+    "prompt_per_second": 1194.4209430201886,
+    "predicted_n": 256,
+    "predicted_ms": 1732.049,
+    "predicted_per_token_ms": 6.792349019607843,
+    "predicted_per_second": 147.22447228686949,
+    "ridgefill": {
+     "n_prompt": 32199,
+     "n_prefix": 0,
+     "n_filled": 0,
+     "n_exact_prefix": 0,
+     "n_cached_exact_prefix": 0,
+     "n_exact_tail": 32199,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.0,
+     "macs_exact": 886524300886016.0,
+     "macs_ridgefill": 886524300886016.0,
+     "mac_share_skipped": 0.0,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    },
+    "draft_n": 238,
+    "draft_n_accepted": 220
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 256,
+   "wall_s": 28.642,
+   "sample": "The history of the region is shaped by its geography. Rivers provided the first\nhighways, and settlements clustered wher",
+   "tag": "",
+   "kind": "prose"
+  },
+  {
+   "engine": "bwe_iq4_rf",
+   "target_tokens": 65536,
+   "prompt_chars": 318249,
+   "prompt_tokens": 64138,
+   "usage": {
+    "completion_tokens": 256,
+    "prompt_tokens": 64138,
+    "total_tokens": 64394,
+    "prompt_tokens_details": {
+     "cached_tokens": 145
+    },
+    "ridgefill": {
+     "n_prompt": 64138,
+     "n_prefix": 43658,
+     "n_filled": 43513,
+     "n_exact_prefix": 145,
+     "n_cached_exact_prefix": 145,
+     "n_exact_tail": 20480,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.6784277651314353,
+     "macs_exact": 1874967493468160.0,
+     "macs_ridgefill": 1229881627197440.0,
+     "mac_share_skipped": 0.34405176010678107,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    }
+   },
+   "timings": {
+    "cache_n": 145,
+    "prompt_n": 63993,
+    "prompt_ms": 41231.146,
+    "prompt_per_token_ms": 0.6443071273420531,
+    "prompt_per_second": 1552.0548470808935,
+    "predicted_n": 256,
+    "predicted_ms": 6048.536,
+    "predicted_per_token_ms": 23.719749019607843,
+    "predicted_per_second": 42.158962102564985,
+    "prompt_filled_n": 43513,
+    "ridgefill": {
+     "n_prompt": 64138,
+     "n_prefix": 43658,
+     "n_filled": 43513,
+     "n_exact_prefix": 145,
+     "n_cached_exact_prefix": 145,
+     "n_exact_tail": 20480,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.6784277651314353,
+     "macs_exact": 1874967493468160.0,
+     "macs_ridgefill": 1229881627197440.0,
+     "mac_share_skipped": 0.34405176010678107,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    },
+    "draft_n": 553,
+    "draft_n_accepted": 175
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 256,
+   "wall_s": 47.417,
+   "sample": "We need to respond. The user prompt: They gave a huge repeated text? Looks like same paragraph repeated many times. Then",
+   "tag": "",
+   "kind": "prose"
+  },
+  {
+   "engine": "bwe_iq4_rf",
+   "target_tokens": 131072,
+   "prompt_chars": 636099,
+   "prompt_tokens": 128022,
+   "usage": {
+    "completion_tokens": 256,
+    "prompt_tokens": 128022,
+    "total_tokens": 128278,
+    "prompt_tokens_details": {
+     "cached_tokens": 145
+    },
+    "ridgefill": {
+     "n_prompt": 128022,
+     "n_prefix": 107542,
+     "n_filled": 107397,
+     "n_exact_prefix": 145,
+     "n_cached_exact_prefix": 145,
+     "n_exact_tail": 20480,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.8388948774429394,
+     "macs_exact": 4178000207912960.0,
+     "macs_ridgefill": 2389180932276224.0,
+     "mac_share_skipped": 0.42815203126337475,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    }
+   },
+   "timings": {
+    "cache_n": 145,
+    "prompt_n": 127877,
+    "prompt_ms": 82129.8,
+    "prompt_per_token_ms": 0.642256230596589,
+    "prompt_per_second": 1557.0109753098145,
+    "predicted_n": 256,
+    "predicted_ms": 6460.127,
+    "predicted_per_token_ms": 25.33383137254902,
+    "predicted_per_second": 39.472908195148484,
+    "prompt_filled_n": 107397,
+    "ridgefill": {
+     "n_prompt": 128022,
+     "n_prefix": 107542,
+     "n_filled": 107397,
+     "n_exact_prefix": 145,
+     "n_cached_exact_prefix": 145,
+     "n_exact_tail": 20480,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.8388948774429394,
+     "macs_exact": 4178000207912960.0,
+     "macs_ridgefill": 2389180932276224.0,
+     "mac_share_skipped": 0.42815203126337475,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    },
+    "draft_n": 564,
+    "draft_n_accepted": 173
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 256,
+   "wall_s": 88.857,
+   "sample": "We need to respond. The user prompt: They gave a huge repeated text? Actually the prompt appears to be a history passage",
+   "tag": "",
+   "kind": "prose"
+  },
+  {
+   "engine": "bwe_iq4_rf",
+   "target_tokens": 262144,
+   "prompt_chars": 1271798,
+   "prompt_tokens": 255785,
+   "usage": {
+    "completion_tokens": 256,
+    "prompt_tokens": 255785,
+    "total_tokens": 256041,
+    "prompt_tokens_details": {
+     "cached_tokens": 145
+    },
+    "ridgefill": {
+     "n_prompt": 255785,
+     "n_prefix": 235305,
+     "n_filled": 235160,
+     "n_exact_prefix": 145,
+     "n_cached_exact_prefix": 145,
+     "n_exact_tail": 20480,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.919365873682976,
+     "macs_exact": 1.0087683733823488e+16,
+     "macs_ridgefill": 5309441891483648.0,
+     "mac_share_skipped": 0.47367086126209923,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    }
+   },
+   "timings": {
+    "cache_n": 145,
+    "prompt_n": 255640,
+    "prompt_ms": 164839.329,
+    "prompt_per_token_ms": 0.6448103935221405,
+    "prompt_per_second": 1550.8434883279583,
+    "predicted_n": 256,
+    "predicted_ms": 6165.281,
+    "predicted_per_token_ms": 24.177572549019608,
+    "predicted_per_second": 41.360645200113346,
+    "prompt_filled_n": 235160,
+    "ridgefill": {
+     "n_prompt": 255785,
+     "n_prefix": 235305,
+     "n_filled": 235160,
+     "n_exact_prefix": 145,
+     "n_cached_exact_prefix": 145,
+     "n_exact_tail": 20480,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.919365873682976,
+     "macs_exact": 1.0087683733823488e+16,
+     "macs_ridgefill": 5309441891483648.0,
+     "mac_share_skipped": 0.47367086126209923,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    },
+    "draft_n": 462,
+    "draft_n_accepted": 186
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 256,
+   "wall_s": 171.526,
+   "sample": "We need to respond. The user prompt: They gave a huge repeated text? Actually the prompt appears to be a history passage",
+   "tag": "",
+   "kind": "prose"
+  },
+  {
+   "engine": "bwe_iq4_rf",
+   "target_tokens": 524288,
+   "prompt_chars": 2543196,
+   "prompt_tokens": 511310,
+   "usage": {
+    "completion_tokens": 256,
+    "prompt_tokens": 511310,
+    "total_tokens": 511566,
+    "prompt_tokens_details": {
+     "cached_tokens": 145
+    },
+    "ridgefill": {
+     "n_prompt": 511310,
+     "n_prefix": 490830,
+     "n_filled": 490685,
+     "n_exact_prefix": 145,
+     "n_cached_exact_prefix": 145,
+     "n_exact_tail": 20480,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.9596624357043673,
+     "macs_exact": 2.712209587641549e+16,
+     "macs_ridgefill": 1.3556906189570048e+16,
+     "mac_share_skipped": 0.5001527075435677,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    }
+   },
+   "timings": {
+    "cache_n": 145,
+    "prompt_n": 511165,
+    "prompt_ms": 360972.812,
+    "prompt_per_token_ms": 0.7061766983263721,
+    "prompt_per_second": 1416.0761780585294,
+    "predicted_n": 256,
+    "predicted_ms": 8106.473,
+    "predicted_per_token_ms": 31.79009019607843,
+    "predicted_per_second": 31.45634359110306,
+    "prompt_filled_n": 490685,
+    "ridgefill": {
+     "n_prompt": 511310,
+     "n_prefix": 490830,
+     "n_filled": 490685,
+     "n_exact_prefix": 145,
+     "n_cached_exact_prefix": 145,
+     "n_exact_tail": 20480,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.9596624357043673,
+     "macs_exact": 2.712209587641549e+16,
+     "macs_ridgefill": 1.3556906189570048e+16,
+     "mac_share_skipped": 0.5001527075435677,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    },
+    "draft_n": 557,
+    "draft_n_accepted": 174
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 256,
+   "wall_s": 370.144,
+   "sample": "We need to respond. The user prompt: \"Continue this chronicle in the same style for as long as you can, covering at leas",
+   "tag": "",
+   "kind": "prose"
+  },
+  {
+   "engine": "bwe_iq4_rf",
+   "target_tokens": 131072,
+   "prompt_chars": 636099,
+   "prompt_tokens": 128022,
+   "usage": {
+    "completion_tokens": 256,
+    "prompt_tokens": 128022,
+    "total_tokens": 128278,
+    "prompt_tokens_details": {
+     "cached_tokens": 145
+    },
+    "ridgefill": {
+     "n_prompt": 128022,
+     "n_prefix": 107542,
+     "n_filled": 107397,
+     "n_exact_prefix": 145,
+     "n_cached_exact_prefix": 145,
+     "n_exact_tail": 20480,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.8388948774429394,
+     "macs_exact": 4178000207912960.0,
+     "macs_ridgefill": 2389180932276224.0,
+     "mac_share_skipped": 0.42815203126337475,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    }
+   },
+   "timings": {
+    "cache_n": 145,
+    "prompt_n": 127877,
+    "prompt_ms": 82297.931,
+    "prompt_per_token_ms": 0.6435710174620924,
+    "prompt_per_second": 1553.8300713781007,
+    "predicted_n": 256,
+    "predicted_ms": 6003.822,
+    "predicted_per_token_ms": 23.5444,
+    "predicted_per_second": 42.47294473420431,
+    "prompt_filled_n": 107397,
+    "ridgefill": {
+     "n_prompt": 128022,
+     "n_prefix": 107542,
+     "n_filled": 107397,
+     "n_exact_prefix": 145,
+     "n_cached_exact_prefix": 145,
+     "n_exact_tail": 20480,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.8388948774429394,
+     "macs_exact": 4178000207912960.0,
+     "macs_ridgefill": 2389180932276224.0,
+     "mac_share_skipped": 0.42815203126337475,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    },
+    "draft_n": 536,
+    "draft_n_accepted": 177
+   },
+   "temperature": 1.0,
+   "top_p": 0.95,
+   "top_k": 20,
+   "max_tokens": 256,
+   "wall_s": 88.571,
+   "sample": "We need to respond. The user gave a huge repeated text? Looks like prompt: They gave a history text repeated many times.",
+   "tag": "_sampled",
+   "kind": "prose"
+  },
+  {
+   "engine": "bwe_iq4_rf",
+   "target_tokens": 4096,
+   "prompt_chars": 20265,
+   "prompt_tokens": 3379,
+   "usage": {
+    "completion_tokens": 128,
+    "prompt_tokens": 3379,
+    "total_tokens": 3507,
+    "prompt_tokens_details": {
+     "cached_tokens": 145
+    },
+    "ridgefill": {
+     "n_prompt": 3379,
+     "n_prefix": 0,
+     "n_filled": 0,
+     "n_exact_prefix": 0,
+     "n_cached_exact_prefix": 0,
+     "n_exact_tail": 3379,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.0,
+     "macs_exact": 87848642625536.0,
+     "macs_ridgefill": 87848642625536.0,
+     "mac_share_skipped": 0.0,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    }
+   },
+   "timings": {
+    "cache_n": 145,
+    "prompt_n": 3234,
+    "prompt_ms": 2843.366,
+    "prompt_per_token_ms": 0.8792102659245516,
+    "prompt_per_second": 1137.3843536146949,
+    "predicted_n": 128,
+    "predicted_ms": 783.905,
+    "predicted_per_token_ms": 6.172480314960629,
+    "predicted_per_second": 162.00942716273016,
+    "ridgefill": {
+     "n_prompt": 3379,
+     "n_prefix": 0,
+     "n_filled": 0,
+     "n_exact_prefix": 0,
+     "n_cached_exact_prefix": 0,
+     "n_exact_tail": 3379,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.0,
+     "macs_exact": 87848642625536.0,
+     "macs_ridgefill": 87848642625536.0,
+     "mac_share_skipped": 0.0,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    },
+    "draft_n": 113,
+    "draft_n_accepted": 110
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 128,
+   "wall_s": 3.645,
+   "sample": "def process_batch_0(items, config):\n    \"\"\"Process a batch of items with the given configuration.\"\"\"\n    results = []\n  ",
+   "tag": "kind_code",
+   "kind": "code"
+  },
+  {
+   "engine": "bwe_iq4_rf",
+   "target_tokens": 4096,
+   "prompt_chars": 20265,
+   "prompt_tokens": 3192,
+   "usage": {
+    "completion_tokens": 128,
+    "prompt_tokens": 3192,
+    "total_tokens": 3320,
+    "prompt_tokens_details": {
+     "cached_tokens": 145
+    },
+    "ridgefill": {
+     "n_prompt": 3192,
+     "n_prefix": 0,
+     "n_filled": 0,
+     "n_exact_prefix": 0,
+     "n_cached_exact_prefix": 0,
+     "n_exact_tail": 3192,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.0,
+     "macs_exact": 82955229593600.0,
+     "macs_ridgefill": 82955229593600.0,
+     "mac_share_skipped": 0.0,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    }
+   },
+   "timings": {
+    "cache_n": 145,
+    "prompt_n": 3047,
+    "prompt_ms": 2680.777,
+    "prompt_per_token_ms": 0.8798086642599278,
+    "prompt_per_second": 1136.6107662069617,
+    "predicted_n": 128,
+    "predicted_ms": 779.78,
+    "predicted_per_token_ms": 6.14,
+    "predicted_per_second": 162.86644951140067,
+    "ridgefill": {
+     "n_prompt": 3192,
+     "n_prefix": 0,
+     "n_filled": 0,
+     "n_exact_prefix": 0,
+     "n_cached_exact_prefix": 0,
+     "n_exact_tail": 3192,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.0,
+     "macs_exact": 82955229593600.0,
+     "macs_ridgefill": 82955229593600.0,
+     "mac_share_skipped": 0.0,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    },
+    "draft_n": 116,
+    "draft_n_accepted": 110
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 128,
+   "wall_s": 3.475,
+   "sample": "The history of the region is shaped by its geography. Rivers provided the first\nhighways, and settlements clustered wher",
+   "tag": "kind_prose",
+   "kind": "prose"
+  },
+  {
+   "engine": "bwe_iq4_rf",
+   "target_tokens": 4096,
+   "prompt_chars": 20265,
+   "prompt_tokens": 3501,
+   "usage": {
+    "completion_tokens": 128,
+    "prompt_tokens": 3501,
+    "total_tokens": 3629,
+    "prompt_tokens_details": {
+     "cached_tokens": 145
+    },
+    "ridgefill": {
+     "n_prompt": 3501,
+     "n_prefix": 0,
+     "n_filled": 0,
+     "n_exact_prefix": 0,
+     "n_cached_exact_prefix": 0,
+     "n_exact_tail": 3501,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.0,
+     "macs_exact": 91043144032256.0,
+     "macs_ridgefill": 91043144032256.0,
+     "mac_share_skipped": 0.0,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    }
+   },
+   "timings": {
+    "cache_n": 145,
+    "prompt_n": 3356,
+    "prompt_ms": 3020.949,
+    "prompt_per_token_ms": 0.9001635876042908,
+    "prompt_per_second": 1110.909187808202,
+    "predicted_n": 128,
+    "predicted_ms": 756.662,
+    "predicted_per_token_ms": 5.957968503937008,
+    "predicted_per_second": 167.84244484327215,
+    "ridgefill": {
+     "n_prompt": 3501,
+     "n_prefix": 0,
+     "n_filled": 0,
+     "n_exact_prefix": 0,
+     "n_cached_exact_prefix": 0,
+     "n_exact_tail": 3501,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.0,
+     "macs_exact": 91043144032256.0,
+     "macs_ridgefill": 91043144032256.0,
+     "mac_share_skipped": 0.0,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    },
+    "draft_n": 111,
+    "draft_n_accepted": 111
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 128,
+   "wall_s": 3.794,
+   "sample": "Let me work through this step by step. First, I need to consider what the problem\nis actually asking. The surface readin",
+   "tag": "kind_thinking",
+   "kind": "thinking"
+  },
+  {
+   "engine": "bwe_iq4_rf",
+   "target_tokens": 4096,
+   "prompt_chars": 20265,
+   "prompt_tokens": 4574,
+   "usage": {
+    "completion_tokens": 128,
+    "prompt_tokens": 4574,
+    "total_tokens": 4702,
+    "prompt_tokens_details": {
+     "cached_tokens": 145
+    },
+    "ridgefill": {
+     "n_prompt": 4574,
+     "n_prefix": 0,
+     "n_filled": 0,
+     "n_exact_prefix": 0,
+     "n_cached_exact_prefix": 0,
+     "n_exact_tail": 4574,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.0,
+     "macs_exact": 119207322198016.0,
+     "macs_ridgefill": 119207322198016.0,
+     "mac_share_skipped": 0.0,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    }
+   },
+   "timings": {
+    "cache_n": 145,
+    "prompt_n": 4429,
+    "prompt_ms": 3906.787,
+    "prompt_per_token_ms": 0.8820923459020095,
+    "prompt_per_second": 1133.6681523717573,
+    "predicted_n": 128,
+    "predicted_ms": 1901.598,
+    "predicted_per_token_ms": 14.973212598425196,
+    "predicted_per_second": 66.78593477696127,
+    "ridgefill": {
+     "n_prompt": 4574,
+     "n_prefix": 0,
+     "n_filled": 0,
+     "n_exact_prefix": 0,
+     "n_cached_exact_prefix": 0,
+     "n_exact_tail": 4574,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.0,
+     "macs_exact": 119207322198016.0,
+     "macs_ridgefill": 119207322198016.0,
+     "mac_share_skipped": 0.0,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    },
+    "draft_n": 275,
+    "draft_n_accepted": 87
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 128,
+   "wall_s": 5.827,
+   "sample": "# What this fork changed, and why\n\nThe design notes of every change on top of [bitexploder/llama-superfast-v100](https:/",
+   "tag": "kind_docs",
+   "kind": "docs"
+  },
+  {
+   "engine": "bwe_q4_rf",
+   "target_tokens": 8192,
+   "prompt_chars": 40131,
+   "prompt_tokens": 8243,
+   "usage": {
+    "completion_tokens": 256,
+    "prompt_tokens": 8243,
+    "total_tokens": 8499,
+    "prompt_tokens_details": {
+     "cached_tokens": 145
+    },
+    "ridgefill": {
+     "n_prompt": 8243,
+     "n_prefix": 0,
+     "n_filled": 0,
+     "n_exact_prefix": 0,
+     "n_cached_exact_prefix": 0,
+     "n_exact_tail": 8243,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.0,
+     "macs_exact": 216437917696000.0,
+     "macs_ridgefill": 216437917696000.0,
+     "mac_share_skipped": 0.0,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    }
+   },
+   "timings": {
+    "cache_n": 145,
+    "prompt_n": 8098,
+    "prompt_ms": 6596.255,
+    "prompt_per_token_ms": 0.8145535934798716,
+    "prompt_per_second": 1227.6663045925302,
+    "predicted_n": 256,
+    "predicted_ms": 1509.084,
+    "predicted_per_token_ms": 5.917976470588235,
+    "predicted_per_second": 168.9766772426187,
+    "ridgefill": {
+     "n_prompt": 8243,
+     "n_prefix": 0,
+     "n_filled": 0,
+     "n_exact_prefix": 0,
+     "n_cached_exact_prefix": 0,
+     "n_exact_tail": 8243,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.0,
+     "macs_exact": 216437917696000.0,
+     "macs_ridgefill": 216437917696000.0,
+     "mac_share_skipped": 0.0,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    },
+    "draft_n": 239,
+    "draft_n_accepted": 220
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 256,
+   "wall_s": 8.131,
+   "sample": "The history of the region is shaped by its geography. Rivers provided the first\nhighways, and settlements clustered wher",
+   "tag": "",
+   "kind": "prose"
+  },
+  {
+   "engine": "bwe_q4_rf",
+   "target_tokens": 32768,
+   "prompt_chars": 159324,
+   "prompt_tokens": 32199,
+   "usage": {
+    "completion_tokens": 256,
+    "prompt_tokens": 32199,
+    "total_tokens": 32455,
+    "prompt_tokens_details": {
+     "cached_tokens": 145
+    },
+    "ridgefill": {
+     "n_prompt": 32199,
+     "n_prefix": 0,
+     "n_filled": 0,
+     "n_exact_prefix": 0,
+     "n_cached_exact_prefix": 0,
+     "n_exact_tail": 32199,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.0,
+     "macs_exact": 886524300886016.0,
+     "macs_ridgefill": 886524300886016.0,
+     "mac_share_skipped": 0.0,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    }
+   },
+   "timings": {
+    "cache_n": 145,
+    "prompt_n": 32054,
+    "prompt_ms": 26492.242,
+    "prompt_per_token_ms": 0.8264878642291134,
+    "prompt_per_second": 1209.9391210453236,
+    "predicted_n": 256,
+    "predicted_ms": 2293.042,
+    "predicted_per_token_ms": 8.992321568627451,
+    "predicted_per_second": 111.20598750480802,
+    "ridgefill": {
+     "n_prompt": 32199,
+     "n_prefix": 0,
+     "n_filled": 0,
+     "n_exact_prefix": 0,
+     "n_cached_exact_prefix": 0,
+     "n_exact_tail": 32199,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.0,
+     "macs_exact": 886524300886016.0,
+     "macs_ridgefill": 886524300886016.0,
+     "mac_share_skipped": 0.0,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    },
+    "draft_n": 239,
+    "draft_n_accepted": 220
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 256,
+   "wall_s": 28.863,
+   "sample": "The history of the region is shaped by its geography. Rivers provided the first\nhighways, and settlements clustered wher",
+   "tag": "",
+   "kind": "prose"
+  },
+  {
+   "engine": "bwe_q4_rf",
+   "target_tokens": 65536,
+   "prompt_chars": 318249,
+   "prompt_tokens": 64138,
+   "usage": {
+    "completion_tokens": 256,
+    "prompt_tokens": 64138,
+    "total_tokens": 64394,
+    "prompt_tokens_details": {
+     "cached_tokens": 145
+    },
+    "ridgefill": {
+     "n_prompt": 64138,
+     "n_prefix": 43658,
+     "n_filled": 43513,
+     "n_exact_prefix": 145,
+     "n_cached_exact_prefix": 145,
+     "n_exact_tail": 20480,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.6784277651314353,
+     "macs_exact": 1874967493468160.0,
+     "macs_ridgefill": 1229881627197440.0,
+     "mac_share_skipped": 0.34405176010678107,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    }
+   },
+   "timings": {
+    "cache_n": 145,
+    "prompt_n": 63993,
+    "prompt_ms": 42625.54,
+    "prompt_per_token_ms": 0.6660969168502805,
+    "prompt_per_second": 1501.2830335991052,
+    "predicted_n": 256,
+    "predicted_ms": 5870.045,
+    "predicted_per_token_ms": 23.01978431372549,
+    "predicted_per_second": 43.44089355362693,
+    "prompt_filled_n": 43513,
+    "ridgefill": {
+     "n_prompt": 64138,
+     "n_prefix": 43658,
+     "n_filled": 43513,
+     "n_exact_prefix": 145,
+     "n_cached_exact_prefix": 145,
+     "n_exact_tail": 20480,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.6784277651314353,
+     "macs_exact": 1874967493468160.0,
+     "macs_ridgefill": 1229881627197440.0,
+     "mac_share_skipped": 0.34405176010678107,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    },
+    "draft_n": 557,
+    "draft_n_accepted": 173
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 256,
+   "wall_s": 48.633,
+   "sample": "We need to respond. The user prompt: They gave a huge repeated text. Then \"The hist\" truncated. Continue this chronicle ",
+   "tag": "",
+   "kind": "prose"
+  },
+  {
+   "engine": "bwe_q4_rf",
+   "target_tokens": 131072,
+   "prompt_chars": 636099,
+   "prompt_tokens": 128022,
+   "usage": {
+    "completion_tokens": 256,
+    "prompt_tokens": 128022,
+    "total_tokens": 128278,
+    "prompt_tokens_details": {
+     "cached_tokens": 145
+    },
+    "ridgefill": {
+     "n_prompt": 128022,
+     "n_prefix": 107542,
+     "n_filled": 107397,
+     "n_exact_prefix": 145,
+     "n_cached_exact_prefix": 145,
+     "n_exact_tail": 20480,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.8388948774429394,
+     "macs_exact": 4178000207912960.0,
+     "macs_ridgefill": 2389180932276224.0,
+     "mac_share_skipped": 0.42815203126337475,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    }
+   },
+   "timings": {
+    "cache_n": 145,
+    "prompt_n": 127877,
+    "prompt_ms": 78984.785,
+    "prompt_per_token_ms": 0.6176621675516317,
+    "prompt_per_second": 1619.008015277879,
+    "predicted_n": 256,
+    "predicted_ms": 6853.936,
+    "predicted_per_token_ms": 26.87818039215686,
+    "predicted_per_second": 37.20489949132878,
+    "prompt_filled_n": 107397,
+    "ridgefill": {
+     "n_prompt": 128022,
+     "n_prefix": 107542,
+     "n_filled": 107397,
+     "n_exact_prefix": 145,
+     "n_cached_exact_prefix": 145,
+     "n_exact_tail": 20480,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.8388948774429394,
+     "macs_exact": 4178000207912960.0,
+     "macs_ridgefill": 2389180932276224.0,
+     "mac_share_skipped": 0.42815203126337475,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    },
+    "draft_n": 564,
+    "draft_n_accepted": 172
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 256,
+   "wall_s": 86.106,
+   "sample": "We need to respond. The user prompt: They gave a huge repeated text? Looks like history of region shaped... repeated man",
+   "tag": "",
+   "kind": "prose"
+  },
+  {
+   "engine": "bwe_q4_rf",
+   "target_tokens": 262144,
+   "prompt_chars": 1271798,
+   "prompt_tokens": 255785,
+   "usage": {
+    "completion_tokens": 256,
+    "prompt_tokens": 255785,
+    "total_tokens": 256041,
+    "prompt_tokens_details": {
+     "cached_tokens": 145
+    },
+    "ridgefill": {
+     "n_prompt": 255785,
+     "n_prefix": 235305,
+     "n_filled": 235160,
+     "n_exact_prefix": 145,
+     "n_cached_exact_prefix": 145,
+     "n_exact_tail": 20480,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.919365873682976,
+     "macs_exact": 1.0087683733823488e+16,
+     "macs_ridgefill": 5309441891483648.0,
+     "mac_share_skipped": 0.47367086126209923,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    }
+   },
+   "timings": {
+    "cache_n": 145,
+    "prompt_n": 255640,
+    "prompt_ms": 163025.504,
+    "prompt_per_token_ms": 0.6377151619464871,
+    "prompt_per_second": 1568.0982038245993,
+    "predicted_n": 256,
+    "predicted_ms": 5215.988,
+    "predicted_per_token_ms": 20.454854901960786,
+    "predicted_per_second": 48.88814928255203,
+    "prompt_filled_n": 235160,
+    "ridgefill": {
+     "n_prompt": 255785,
+     "n_prefix": 235305,
+     "n_filled": 235160,
+     "n_exact_prefix": 145,
+     "n_cached_exact_prefix": 145,
+     "n_exact_tail": 20480,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.919365873682976,
+     "macs_exact": 1.0087683733823488e+16,
+     "macs_ridgefill": 5309441891483648.0,
+     "mac_share_skipped": 0.47367086126209923,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    },
+    "draft_n": 431,
+    "draft_n_accepted": 192
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 256,
+   "wall_s": 168.774,
+   "sample": "We need to respond. The user prompt: They gave a huge repeated text? Looks like history of region shaped... repeated man",
+   "tag": "",
+   "kind": "prose"
+  },
+  {
+   "engine": "bwe_q4_rf",
+   "target_tokens": 524288,
+   "prompt_chars": 2543196,
+   "prompt_tokens": 511310,
+   "usage": {
+    "completion_tokens": 256,
+    "prompt_tokens": 511310,
+    "total_tokens": 511566,
+    "prompt_tokens_details": {
+     "cached_tokens": 145
+    },
+    "ridgefill": {
+     "n_prompt": 511310,
+     "n_prefix": 490830,
+     "n_filled": 490685,
+     "n_exact_prefix": 145,
+     "n_cached_exact_prefix": 145,
+     "n_exact_tail": 20480,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.9596624357043673,
+     "macs_exact": 2.712209587641549e+16,
+     "macs_ridgefill": 1.3556906189570048e+16,
+     "mac_share_skipped": 0.5001527075435677,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    }
+   },
+   "timings": {
+    "cache_n": 145,
+    "prompt_n": 511165,
+    "prompt_ms": 353643.053,
+    "prompt_per_token_ms": 0.6918373773634736,
+    "prompt_per_second": 1445.4263859100888,
+    "predicted_n": 256,
+    "predicted_ms": 7567.548,
+    "predicted_per_token_ms": 29.67665882352941,
+    "predicted_per_second": 33.6965157009906,
+    "prompt_filled_n": 490685,
+    "ridgefill": {
+     "n_prompt": 511310,
+     "n_prefix": 490830,
+     "n_filled": 490685,
+     "n_exact_prefix": 145,
+     "n_cached_exact_prefix": 145,
+     "n_exact_tail": 20480,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.9596624357043673,
+     "macs_exact": 2.712209587641549e+16,
+     "macs_ridgefill": 1.3556906189570048e+16,
+     "mac_share_skipped": 0.5001527075435677,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    },
+    "draft_n": 525,
+    "draft_n_accepted": 178
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 256,
+   "wall_s": 362.269,
+   "sample": "We need to respond. The user prompt: \"Continue this chronicle in the same style for as long as you can, covering at leas",
+   "tag": "",
+   "kind": "prose"
+  },
+  {
+   "engine": "bwe_q4_rf",
+   "target_tokens": 131072,
+   "prompt_chars": 636099,
+   "prompt_tokens": 128022,
+   "usage": {
+    "completion_tokens": 256,
+    "prompt_tokens": 128022,
+    "total_tokens": 128278,
+    "prompt_tokens_details": {
+     "cached_tokens": 145
+    },
+    "ridgefill": {
+     "n_prompt": 128022,
+     "n_prefix": 107542,
+     "n_filled": 107397,
+     "n_exact_prefix": 145,
+     "n_cached_exact_prefix": 145,
+     "n_exact_tail": 20480,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.8388948774429394,
+     "macs_exact": 4178000207912960.0,
+     "macs_ridgefill": 2389180932276224.0,
+     "mac_share_skipped": 0.42815203126337475,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    }
+   },
+   "timings": {
+    "cache_n": 145,
+    "prompt_n": 127877,
+    "prompt_ms": 80410.92,
+    "prompt_per_token_ms": 0.6288145639950891,
+    "prompt_per_second": 1590.2939550996307,
+    "predicted_n": 256,
+    "predicted_ms": 5744.898,
+    "predicted_per_token_ms": 22.52901176470588,
+    "predicted_per_second": 44.38721105231111,
+    "prompt_filled_n": 107397,
+    "ridgefill": {
+     "n_prompt": 128022,
+     "n_prefix": 107542,
+     "n_filled": 107397,
+     "n_exact_prefix": 145,
+     "n_cached_exact_prefix": 145,
+     "n_exact_tail": 20480,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.8388948774429394,
+     "macs_exact": 4178000207912960.0,
+     "macs_ridgefill": 2389180932276224.0,
+     "mac_share_skipped": 0.42815203126337475,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    },
+    "draft_n": 521,
+    "draft_n_accepted": 180
+   },
+   "temperature": 1.0,
+   "top_p": 0.95,
+   "top_k": 20,
+   "max_tokens": 256,
+   "wall_s": 86.424,
+   "sample": "We need to analyze task. The user prompt includes massive repeated text, then: \"Continue this chronicle in the same styl",
+   "tag": "_sampled",
+   "kind": "prose"
+  },
+  {
+   "engine": "bwe_q4_rf",
+   "target_tokens": 4096,
+   "prompt_chars": 20265,
+   "prompt_tokens": 3379,
+   "usage": {
+    "completion_tokens": 128,
+    "prompt_tokens": 3379,
+    "total_tokens": 3507,
+    "prompt_tokens_details": {
+     "cached_tokens": 145
+    },
+    "ridgefill": {
+     "n_prompt": 3379,
+     "n_prefix": 0,
+     "n_filled": 0,
+     "n_exact_prefix": 0,
+     "n_cached_exact_prefix": 0,
+     "n_exact_tail": 3379,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.0,
+     "macs_exact": 87848642625536.0,
+     "macs_ridgefill": 87848642625536.0,
+     "mac_share_skipped": 0.0,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    }
+   },
+   "timings": {
+    "cache_n": 145,
+    "prompt_n": 3234,
+    "prompt_ms": 2781.822,
+    "prompt_per_token_ms": 0.8601799628942487,
+    "prompt_per_second": 1162.5474239545163,
+    "predicted_n": 128,
+    "predicted_ms": 698.361,
+    "predicted_per_token_ms": 5.4989055118110235,
+    "predicted_per_second": 181.85437044737608,
+    "ridgefill": {
+     "n_prompt": 3379,
+     "n_prefix": 0,
+     "n_filled": 0,
+     "n_exact_prefix": 0,
+     "n_cached_exact_prefix": 0,
+     "n_exact_tail": 3379,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.0,
+     "macs_exact": 87848642625536.0,
+     "macs_ridgefill": 87848642625536.0,
+     "mac_share_skipped": 0.0,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    },
+    "draft_n": 113,
+    "draft_n_accepted": 110
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 128,
+   "wall_s": 3.497,
+   "sample": "def process_batch_0(items, config):\n    \"\"\"Process a batch of items with the given configuration.\"\"\"\n    results = []\n  ",
+   "tag": "kind_code",
+   "kind": "code"
+  },
+  {
+   "engine": "bwe_q4_rf",
+   "target_tokens": 4096,
+   "prompt_chars": 20265,
+   "prompt_tokens": 3192,
+   "usage": {
+    "completion_tokens": 128,
+    "prompt_tokens": 3192,
+    "total_tokens": 3320,
+    "prompt_tokens_details": {
+     "cached_tokens": 145
+    },
+    "ridgefill": {
+     "n_prompt": 3192,
+     "n_prefix": 0,
+     "n_filled": 0,
+     "n_exact_prefix": 0,
+     "n_cached_exact_prefix": 0,
+     "n_exact_tail": 3192,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.0,
+     "macs_exact": 82955229593600.0,
+     "macs_ridgefill": 82955229593600.0,
+     "mac_share_skipped": 0.0,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    }
+   },
+   "timings": {
+    "cache_n": 145,
+    "prompt_n": 3047,
+    "prompt_ms": 2620.72,
+    "prompt_per_token_ms": 0.8600984574991795,
+    "prompt_per_second": 1162.6575902805337,
+    "predicted_n": 128,
+    "predicted_ms": 692.757,
+    "predicted_per_token_ms": 5.4547795275590545,
+    "predicted_per_second": 183.3254662168697,
+    "ridgefill": {
+     "n_prompt": 3192,
+     "n_prefix": 0,
+     "n_filled": 0,
+     "n_exact_prefix": 0,
+     "n_cached_exact_prefix": 0,
+     "n_exact_tail": 3192,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.0,
+     "macs_exact": 82955229593600.0,
+     "macs_ridgefill": 82955229593600.0,
+     "mac_share_skipped": 0.0,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    },
+    "draft_n": 116,
+    "draft_n_accepted": 110
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 128,
+   "wall_s": 3.329,
+   "sample": "The history of the region is shaped by its geography. Rivers provided the first\nhighways, and settlements clustered wher",
+   "tag": "kind_prose",
+   "kind": "prose"
+  },
+  {
+   "engine": "bwe_q4_rf",
+   "target_tokens": 4096,
+   "prompt_chars": 20265,
+   "prompt_tokens": 3501,
+   "usage": {
+    "completion_tokens": 128,
+    "prompt_tokens": 3501,
+    "total_tokens": 3629,
+    "prompt_tokens_details": {
+     "cached_tokens": 145
+    },
+    "ridgefill": {
+     "n_prompt": 3501,
+     "n_prefix": 0,
+     "n_filled": 0,
+     "n_exact_prefix": 0,
+     "n_cached_exact_prefix": 0,
+     "n_exact_tail": 3501,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.0,
+     "macs_exact": 91043144032256.0,
+     "macs_ridgefill": 91043144032256.0,
+     "mac_share_skipped": 0.0,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    }
+   },
+   "timings": {
+    "cache_n": 145,
+    "prompt_n": 3356,
+    "prompt_ms": 2956.894,
+    "prompt_per_token_ms": 0.8810768772348033,
+    "prompt_per_second": 1134.9747403863648,
+    "predicted_n": 128,
+    "predicted_ms": 676.272,
+    "predicted_per_token_ms": 5.324976377952757,
+    "predicted_per_second": 187.7942602976317,
+    "ridgefill": {
+     "n_prompt": 3501,
+     "n_prefix": 0,
+     "n_filled": 0,
+     "n_exact_prefix": 0,
+     "n_cached_exact_prefix": 0,
+     "n_exact_tail": 3501,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.0,
+     "macs_exact": 91043144032256.0,
+     "macs_ridgefill": 91043144032256.0,
+     "mac_share_skipped": 0.0,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    },
+    "draft_n": 111,
+    "draft_n_accepted": 111
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 128,
+   "wall_s": 3.649,
+   "sample": "Let me work through this step by step. First, I need to consider what the problem\nis actually asking. The surface readin",
+   "tag": "kind_thinking",
+   "kind": "thinking"
+  },
+  {
+   "engine": "bwe_q4_rf",
+   "target_tokens": 4096,
+   "prompt_chars": 20265,
+   "prompt_tokens": 4574,
+   "usage": {
+    "completion_tokens": 128,
+    "prompt_tokens": 4574,
+    "total_tokens": 4702,
+    "prompt_tokens_details": {
+     "cached_tokens": 145
+    },
+    "ridgefill": {
+     "n_prompt": 4574,
+     "n_prefix": 0,
+     "n_filled": 0,
+     "n_exact_prefix": 0,
+     "n_cached_exact_prefix": 0,
+     "n_exact_tail": 4574,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.0,
+     "macs_exact": 119207322198016.0,
+     "macs_ridgefill": 119207322198016.0,
+     "mac_share_skipped": 0.0,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    }
+   },
+   "timings": {
+    "cache_n": 145,
+    "prompt_n": 4429,
+    "prompt_ms": 3835.729,
+    "prompt_per_token_ms": 0.8660485436893204,
+    "prompt_per_second": 1154.6696859971078,
+    "predicted_n": 128,
+    "predicted_ms": 1707.751,
+    "predicted_per_token_ms": 13.446858267716536,
+    "predicted_per_second": 74.36681342888981,
+    "ridgefill": {
+     "n_prompt": 4574,
+     "n_prefix": 0,
+     "n_filled": 0,
+     "n_exact_prefix": 0,
+     "n_cached_exact_prefix": 0,
+     "n_exact_tail": 4574,
+     "n_exact_prefix_by_source": {
+      "class": 0,
+      "digit": 0,
+      "special": 0,
+      "header": 0,
+      "qattn": 0
+     },
+     "tokens_skipped": 0.0,
+     "macs_exact": 119207322198016.0,
+     "macs_ridgefill": 119207322198016.0,
+     "mac_share_skipped": 0.0,
+     "scope": "prompt coverage including cached rows; analytic cold prefill",
+     "mac_model": "kva/compute.py: efficient bypass, actual exact-row positions, actual query window, one lm_head"
+    },
+    "draft_n": 274,
+    "draft_n_accepted": 87
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 128,
+   "wall_s": 5.561,
+   "sample": "# What this fork changed, and why\n\nThe design notes of every change on top of [bitexploder/llama-superfast-v100](https:/",
+   "tag": "kind_docs",
+   "kind": "docs"
+  },
+  {
+   "engine": "vrd",
+   "target_tokens": 131072,
+   "prompt_chars": 636099,
+   "prompt_tokens": 127987,
+   "usage": {
+    "completion_tokens": 256,
+    "completion_tokens_details": {
+     "reasoning_tokens": 253
+    },
+    "prompt_tokens": 127987,
+    "prompt_tokens_details": {
+     "cached_tokens": 64
+    },
+    "total_tokens": 128243
+   },
+   "timings": {
+    "cache_n": 64,
+    "draft_n": 601,
+    "draft_n_accepted": 179,
+    "predicted_ms": 5877.718822000001,
+    "predicted_n": 256,
+    "predicted_per_second": 43.384178066760875,
+    "predicted_per_token_ms": 23.049877733333336,
+    "prompt_ms": 88479.947324,
+    "prompt_n": 127923,
+    "prompt_per_second": 1445.785218785965,
+    "prompt_per_token_ms": 0.6916656685975157
+   },
+   "temperature": 1.0,
+   "top_p": 0.95,
+   "top_k": 20,
+   "max_tokens": 256,
+   "wall_s": 94.388,
+   "sample": "The history of the region is shaped by its geography... [repeated many times]\n\nContinue this chronicle in the same style",
+   "tag": "_sampled",
+   "kind": "prose"
+  },
+  {
+   "engine": "bwe_q4_fmm_only",
+   "target_tokens": 65536,
+   "prompt_chars": 318249,
+   "prompt_tokens": 64138,
+   "usage": {
+    "completion_tokens": 256,
+    "prompt_tokens": 64138,
+    "total_tokens": 64394,
+    "prompt_tokens_details": {
+     "cached_tokens": 145
+    }
+   },
+   "timings": {
+    "cache_n": 145,
+    "prompt_n": 63993,
+    "prompt_ms": 52635.036,
+    "prompt_per_token_ms": 0.8225123997937275,
+    "prompt_per_second": 1215.7871422373494,
+    "predicted_n": 256,
+    "predicted_ms": 2035.574,
+    "predicted_per_token_ms": 7.982643137254902,
+    "predicted_per_second": 125.27179065953878,
+    "draft_n": 248,
+    "draft_n_accepted": 218
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 256,
+   "wall_s": 54.813,
+   "sample": "The history of the region is shaped by its geography. Rivers provided the first\nhighways, and settlements clustered wher",
+   "tag": "",
+   "kind": "prose"
+  },
+  {
+   "engine": "bwe_q4_fmm_only",
+   "target_tokens": 131072,
+   "prompt_chars": 636099,
+   "prompt_tokens": 128022,
+   "usage": {
+    "completion_tokens": 256,
+    "prompt_tokens": 128022,
+    "total_tokens": 128278,
+    "prompt_tokens_details": {
+     "cached_tokens": 145
+    }
+   },
+   "timings": {
+    "cache_n": 145,
+    "prompt_n": 127877,
+    "prompt_ms": 128552.396,
+    "prompt_per_token_ms": 1.0052816065437882,
+    "prompt_per_second": 994.746142265602,
+    "predicted_n": 256,
+    "predicted_ms": 2710.228,
+    "predicted_per_token_ms": 10.628345098039215,
+    "predicted_per_second": 94.08802506652577,
+    "draft_n": 243,
+    "draft_n_accepted": 220
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 256,
+   "wall_s": 131.533,
+   "sample": "The history of the region is shaped by its geography. Rivers provided the first\nhighways, and settlements clustered wher",
+   "tag": "",
+   "kind": "prose"
+  },
+  {
+   "engine": "bwe_q4_fmm_only",
+   "target_tokens": 262144,
+   "prompt_chars": 1271798,
+   "prompt_tokens": 255785,
+   "usage": {
+    "completion_tokens": 256,
+    "prompt_tokens": 255785,
+    "total_tokens": 256041,
+    "prompt_tokens_details": {
+     "cached_tokens": 145
+    }
+   },
+   "timings": {
+    "cache_n": 145,
+    "prompt_n": 255640,
+    "prompt_ms": 270110.903,
+    "prompt_per_token_ms": 1.0566065678297605,
+    "prompt_per_second": 946.4260685545152,
+    "predicted_n": 256,
+    "predicted_ms": 3783.14,
+    "predicted_per_token_ms": 14.835843137254901,
+    "predicted_per_second": 67.40432550738275,
+    "draft_n": 280,
+    "draft_n_accepted": 214
+   },
+   "temperature": 0.0,
+   "top_p": null,
+   "top_k": null,
+   "max_tokens": 256,
+   "wall_s": 274.423,
+   "sample": "We need to respond. The user prompt: huge repeated text. Then \"Continue this chronicle in the same style for as long as ",
+   "tag": "",
+   "kind": "prose"
+  }
+ ]
+}

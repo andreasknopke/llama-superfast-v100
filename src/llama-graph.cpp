@@ -753,6 +753,15 @@ void llm_graph_input_attn_kv_iswa::set_input(const llama_ubatch * ubatch) {
     if (self_v_rot_swa && self_v_rot_swa->buffer) {
         mctx->get_swa()->set_input_v_rot(self_v_rot_swa);
     }
+
+    if (self_kv_count && self_kv_count->buffer) {
+        const int32_t n_kv_eff = (int32_t) mctx->get_base()->get_n_kv_eff();
+        ggml_backend_tensor_set(self_kv_count, &n_kv_eff, 0, sizeof(n_kv_eff));
+    }
+
+    if (self_fmm_ingest) {
+        mctx->get_base()->set_input_fmm(ubatch);
+    }
 }
 
 bool llm_graph_input_attn_kv_iswa::can_reuse(const llm_graph_params & params) {
@@ -780,6 +789,16 @@ bool llm_graph_input_attn_kv_iswa::can_reuse(const llm_graph_params & params) {
 
     if (self_kq_mask_swa && self_kq_mask_swa->buffer) {
         res &= can_reuse_kq_mask(self_kq_mask_swa, mctx->get_swa(), params.ubatch, params.cparams);
+    }
+
+    res &= (self_kv_count != nullptr) == mctx->get_base()->is_whole();
+
+    if (res) {
+        static const int64_t fmm_min_pos = [] { const char * e = getenv("LLAMA_MUSE_FMM2_MIN_POS"); return e ? (int64_t) atoll(e) : (int64_t) 16384; }();
+        const bool now_ingest = mctx->get_base()->fmm_eligible(params.ubatch, params.cparams.causal_attn) &&
+                                mctx->get_base()->fmm_device_backend(nullptr) != nullptr;
+        const bool now_attach = now_ingest && (int64_t) params.ubatch.pos[0] >= fmm_min_pos;
+        res &= (self_fmm_ingest == now_ingest) && (self_fmm == now_attach);
     }
 
     return res;
@@ -2776,7 +2795,10 @@ ggml_tensor * llm_graph_context::build_attn_mha(
              int64_t   n_kv_max,
                float   kq_scale,
                  int   il,
-         ggml_tensor * kv_count) const {
+         ggml_tensor * kv_count,
+         ggml_tensor * kv_box_min,
+         ggml_tensor * kv_box_max,
+         ggml_tensor * kv_fmm) const {
     const bool v_trans = v->nb[1] > v->nb[2];
 
     // split the batch into streams if needed
@@ -2815,6 +2837,12 @@ ggml_tensor * llm_graph_context::build_attn_mha(
         ggml_flash_attn_ext_add_sinks(cur, sinks);
         if (kv_count) {
             ggml_flash_attn_ext_set_kv_count(cur, kv_count);
+        }
+        if (kv_box_min && kv_box_max) {
+            ggml_flash_attn_ext_set_kv_box(cur, kv_box_min, kv_box_max);
+        }
+        if (kv_fmm) {
+            ggml_flash_attn_ext_set_fmm(cur, kv_fmm);
         }
         GGML_ASSERT(n_kv_max >= 0 && n_kv_max <= INT32_MAX);
         ggml_flash_attn_ext_set_n_kv_max(cur, static_cast<int32_t>(n_kv_max));
@@ -3755,10 +3783,24 @@ ggml_tensor * llm_graph_context::build_attn(
     const auto * mctx_cur = is_swa ? mctx_iswa->get_swa() : mctx_iswa->get_base();
 
     // optionally store to KV cache
+    ggml_tensor * kv_box_min = nullptr;
+    ggml_tensor * kv_box_max = nullptr;
     if (k_cur) {
-        const auto & k_idxs = is_swa ? inp->get_k_idxs_swa() : inp->get_k_idxs();
+        ggml_tensor * k_idxs = is_swa ? inp->get_k_idxs_swa() : inp->get_k_idxs();
 
-        ggml_build_forward_expand(gf, mctx_cur->cpy_k(ctx0, k_cur, k_idxs, il));
+        ggml_tensor * k_set = mctx_cur->cpy_k(ctx0, k_cur, k_idxs, il);
+        ggml_build_forward_expand(gf, k_set);
+
+        // Muse-Glimmer global layers: the per-64-cell K bounding boxes, updated after the write and read by the attention
+        if (!is_swa) {
+            ggml_tensor * box_min = nullptr;
+            ggml_tensor * box_max = nullptr;
+            if (mctx_cur->get_k_box(il, &box_min, &box_max)) {
+                kv_box_min = ggml_kv_box_update(ctx0, k_set, k_idxs, box_min, box_max);
+                kv_box_max = box_max;
+                ggml_build_forward_expand(gf, kv_box_min);
+            }
+        }
     }
 
     if (v_cur) {
@@ -3773,7 +3815,17 @@ ggml_tensor * llm_graph_context::build_attn(
     ggml_tensor * k = mctx_cur->get_k(ctx0, il);
     ggml_tensor * v = mctx_cur->get_v(ctx0, il);
 
-    ggml_tensor * cur = build_attn_mha(q, k, v, kq_b, kq_mask, sinks, v_mla, 0, kq_scale, il);
+    // the Hadamard K/V rotation of a quantized cache is orthogonal: Q, K, V and the output are rotated/unrotated
+    // around the attention, so the kernel and the index both work in the rotated space without changes
+    ggml_tensor * kv_fmm = nullptr;
+    if (!is_swa && inp->self_fmm && kq_b == nullptr && sinks == nullptr && v_mla == nullptr && cparams.flash_attn) {
+        if (!mctx_cur->get_fmm_state(il, &kv_fmm)) {
+            kv_fmm = nullptr;
+        }
+    }
+
+    ggml_tensor * cur = build_attn_mha(q, k, v, kq_b, kq_mask, sinks, v_mla, 0, kq_scale, il,
+            is_swa ? nullptr : inp->self_kv_count, kv_box_min, kv_box_max, kv_fmm);
     cb(cur, "kqv_out", il);
 
     if (v_rot) {
@@ -4038,6 +4090,19 @@ llm_graph_input_attn_kv_iswa * llm_graph_context::build_attn_inp_kv_iswa() const
 
     inp->self_k_rot_swa = mctx_cur->get_swa()->build_input_k_rot(ctx0);
     inp->self_v_rot_swa = mctx_cur->get_swa()->build_input_v_rot(ctx0);
+
+    if (mctx_cur->get_base()->is_whole()) {
+        inp->self_kv_count = ggml_new_tensor_1d(ctx0, GGML_TYPE_I32, 1);
+        ggml_set_input(inp->self_kv_count);
+        ggml_set_name(inp->self_kv_count, "attn_inp_kv_count");
+    }
+
+    {
+        static const int64_t fmm_min_pos = [] { const char * e = getenv("LLAMA_MUSE_FMM2_MIN_POS"); return e ? (int64_t) atoll(e) : (int64_t) 16384; }();
+        const auto * base = mctx_cur->get_base();
+        inp->self_fmm_ingest = base->fmm_eligible(ubatch, cparams.causal_attn) && base->fmm_device_backend(sched) != nullptr;
+        inp->self_fmm = inp->self_fmm_ingest && (int64_t) ubatch.pos[0] >= fmm_min_pos;
+    }
 
     return (llm_graph_input_attn_kv_iswa *) res->add_input(std::move(inp));
 }

@@ -559,6 +559,13 @@ public:
     ggml_tensor * self_kq_mask_swa     = nullptr; // F32/F16 [n_kv, n_batch/n_stream, 1, n_stream]
     ggml_tensor * self_kq_mask_swa_cnv = nullptr; //         [n_kv, n_batch/n_stream, 1, n_stream]
 
+    ggml_tensor * self_kv_count = nullptr; // I32 [1], used key count of a whole-cache decode graph (base cache)
+
+    // the graph was built for the Muse-Glimmer FMM-2 prefill attention (dense causal single sequence, prefill-sized):
+    // self_fmm_ingest runs the index update, self_fmm attaches the FMM kernel (from LLAMA_MUSE_FMM2_MIN_POS tokens on)
+    bool self_fmm        = false;
+    bool self_fmm_ingest = false;
+
     ggml_tensor * self_k_rot = nullptr;
     ggml_tensor * self_v_rot = nullptr;
 
@@ -1438,7 +1445,10 @@ struct llm_graph_context {
                 int64_t   n_kv_max,
                   float   kq_scale,
                     int   il,
-            ggml_tensor * kv_count = nullptr) const; // I32 [1], the used key count of a graph over the whole cache
+            ggml_tensor * kv_count = nullptr,   // I32 [1], the used key count of a graph over the whole cache
+            ggml_tensor * kv_box_min = nullptr, // F32 [n_embd_k_gqa, n_kv/64], the per-page K lower bounds (src[7])
+            ggml_tensor * kv_box_max = nullptr, // F32 ..., the per-page K upper bounds (src[8])
+            ggml_tensor * kv_fmm     = nullptr) const; // I8, the layer's FMM-2 index arena (src[9])
 
     llm_graph_input_attn_no_cache * build_attn_inp_no_cache() const;
 

@@ -256,6 +256,9 @@ public:
     // active cell count when position p lives in physical cell p; 0 for any non-contiguous layout
     uint32_t get_n_kv_pos_contiguous(const slot_info & sinfo, const llama_ubatch & ubatch) const;
 
+    // the K bounding-box sidecar of layer il (Muse-Glimmer global layers only); false if the layer has none
+    bool get_k_box(int32_t il, ggml_tensor ** k_box_min, ggml_tensor ** k_box_max) const;
+
     // get views of the current state of the cache
     // [TAG_KV_WINDOW] kv_lo: the view starts at that cell (get_kv_window)
     ggml_tensor * get_k(ggml_context * ctx, int32_t il, uint32_t n_kv, const slot_info & sinfo, uint32_t kv_lo = 0) const;
@@ -332,6 +335,13 @@ public:
     // or nullptr (the mask stays a host input). LLAMA_KQ_MASK_DEVICE=0 restores the host mask everywhere
     ggml_backend_t kq_mask_device_backend(ggml_backend_sched_t sched, const ggml_tensor * mask, bool causal_attn) const;
 
+    // Muse-Glimmer global-layer FMM-2: the index arena of layer il, the ubatch update (ingest the pages closed before
+    // the ubatch, publish pos0/indexed_end for the attention kernels), and the backend of sched that holds the arenas
+    bool get_fmm_state(int32_t il, ggml_tensor ** state) const;
+    void set_input_fmm(const llama_ubatch * ubatch);
+    ggml_backend_t fmm_device_backend(ggml_backend_sched_t sched) const;
+    bool fmm_available() const { return fmm_has_state && fmm2_ingest_fn != nullptr; }
+
     // inkling: fill dst I32 [n_kv, n_tokens] with flat rel-bias gather indices,
     // idx(i, j) = i*(extent + 1) + rel; empty/out-of-band cells map to the zero-bias column `extent`
     void set_input_pos_rel_flat(ggml_tensor * dst, const llama_ubatch * ubatch, uint32_t extent) const;
@@ -370,6 +380,16 @@ private:
 
         std::vector<ggml_tensor *> k_stream;
         std::vector<ggml_tensor *> v_stream;
+
+        // per-64-cell K bounding boxes of a Muse-Glimmer global (NoPE) layer, for the exact interval-box pruning
+        ggml_tensor * k_box_min = nullptr;
+        ggml_tensor * k_box_max = nullptr;
+
+        // Muse-Glimmer global (NoPE) layer FMM-2 index arena: I8[fmm2::arena_bytes(kv_size)], plus the host mirrors
+        // of the indexed prefix end and whether the centroids are seeded
+        ggml_tensor * fmm_state = nullptr;
+        int64_t fmm_indexed_end = 64;
+        int64_t fmm_seeded      = 0;
     };
 
     bool v_trans = true;  // the value tensor is transposed
@@ -425,6 +445,13 @@ private:
     std::vector<ggml_tensor *> kqm_cells; // one plain mirror per simple device
     ggml_backend_buffer_type_t kqm_buft = nullptr; // cache placement, possibly meta
     void * kqm_fn = nullptr; // ggml_backend_cuda_kq_mask
+
+    // [FMM2] proc addresses of the CUDA FMM-2 index hooks, whether any layer has an arena, and the backend holding them
+    void * fmm2_ingest_fn = nullptr; // ggml_backend_cuda_fmm2_ingest
+    void * fmm2_reset_fn  = nullptr; // ggml_backend_cuda_fmm2_reset
+    bool   fmm_has_state  = false;
+    mutable ggml_backend_t fmm_backend = nullptr;
+    void fmm_reset_all();
 
     // see get_whole_min
     int32_t whole_min     = 0;
@@ -549,6 +576,17 @@ public:
     //
 
     uint32_t get_n_kv() const;
+
+    // the K bounding-box sidecar of layer il (Muse-Glimmer global layers only)
+    bool get_k_box(int32_t il, ggml_tensor ** k_box_min, ggml_tensor ** k_box_max) const;
+
+    // Muse-Glimmer global-layer FMM-2 index arena of layer il and the per-ubatch update/hook
+    bool get_fmm_state(int32_t il, ggml_tensor ** state) const;
+    void set_input_fmm(const llama_ubatch * ubatch) const;
+    // true when the FMM-2 prefill attention may run for this ubatch: causal, prefill-sized, one sequence whose
+    // cells are the positions 0.. (ridgefill_dense_causal)
+    bool fmm_eligible(const llama_ubatch & ubatch, bool causal_attn) const;
+    ggml_backend_t fmm_device_backend(ggml_backend_sched_t sched) const;
     uint32_t get_n_kv_pos_contiguous() const;
 
     // the used key count (get_n_kv() when the graph is not over the whole cache), and whether it is

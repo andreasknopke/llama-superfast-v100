@@ -1185,7 +1185,7 @@ bool ggml_cuda_qpn_unpack_device(const ggml_tensor * t, void * dst, cudaStream_t
 
 template <ggml_type type>
 static void qpn_to_fp16_fast_type(const char * W, half * dst, const int nsb, const unsigned nblk, const int64_t K, cudaStream_t stream, half * check) {
-    qpn_to_fp16_fast_kernel<type><<<nblk, 256, 0, stream>>>(W, dst, nsb, K);
+    qpn_to_fp16_fast_kernel<type><<<nblk, 256, 0, stream>>>(W, dst, nsb, K, 0, 0);
     if (check) {
         constexpr int nth = type == GGML_TYPE_Q4_K || type == GGML_TYPE_IQ4_XS ? 32 : 64; // the earlier kernel's thread count
         qpn_to_fp16_kernel<type><<<nblk, nth, 0, stream>>>(W, check, nsb, K);
@@ -1222,6 +1222,41 @@ void ggml_cuda_qpn_to_fp16(const ggml_tensor * src0, half * dst, cudaStream_t st
     CUDA_CHECK(cudaGetLastError());
 }
 
+// true when the repacked weight's type has the coalesced expansion kernel used for interleaved gate+up dequant
+static bool qpn_fast_expand_type(const ggml_type type) {
+    return type == GGML_TYPE_Q4_K || type == GGML_TYPE_Q5_K || type == GGML_TYPE_Q6_K || type == GGML_TYPE_IQ4_XS;
+}
+
+bool ggml_cuda_qpn_to_fp16_interleaved_pair(const ggml_tensor * gate, const ggml_tensor * up, half * dst, cudaStream_t stream) {
+    if (!ggml_cuda_qpn_is_repacked(gate) || !ggml_cuda_qpn_is_repacked(up)) {
+        return false;
+    }
+    if (gate->ne[0] != up->ne[0] || gate->ne[1] != up->ne[1]) {
+        return false;
+    }
+    if (gate->ne[0] % QK_K != 0 || gate->ne[1] % 32 != 0) {
+        return false;
+    }
+    if (!qpn_fast_expand_type(gate->type) || !qpn_fast_expand_type(up->type)) {
+        return false;
+    }
+    const auto launch = [&](const ggml_tensor * t, const int half_idx) {
+        const int      nsb  = (int) (t->ne[0]/QK_K);
+        const unsigned nblk = (unsigned) ((t->ne[1]/32)*nsb);
+        const char *   W    = (const char *) t->data;
+        switch (t->type) {
+            case GGML_TYPE_Q4_K:   qpn_to_fp16_fast_kernel<GGML_TYPE_Q4_K>  <<<nblk, 256, 0, stream>>>(W, dst, nsb, t->ne[0], 1, half_idx); break;
+            case GGML_TYPE_Q5_K:   qpn_to_fp16_fast_kernel<GGML_TYPE_Q5_K>  <<<nblk, 256, 0, stream>>>(W, dst, nsb, t->ne[0], 1, half_idx); break;
+            case GGML_TYPE_Q6_K:   qpn_to_fp16_fast_kernel<GGML_TYPE_Q6_K>  <<<nblk, 256, 0, stream>>>(W, dst, nsb, t->ne[0], 1, half_idx); break;
+            case GGML_TYPE_IQ4_XS: qpn_to_fp16_fast_kernel<GGML_TYPE_IQ4_XS><<<nblk, 256, 0, stream>>>(W, dst, nsb, t->ne[0], 1, half_idx); break;
+            default: return;
+        }
+        CUDA_CHECK(cudaGetLastError());
+    };
+    launch(gate, 0);
+    launch(up,   1);
+    return true;
+}
 
 // the prepared input of T tokens: xh (fp16 fragments), xs (per-32 sums, used by Q4_K and Q5_K), xsc (range scales)
 static void ggml_cuda_qpn_prep_sizes(const int64_t K, const int T, size_t & sz_xh, size_t & sz_xs, size_t & sz_xsc) {
@@ -1448,6 +1483,8 @@ static const qpn_group_shape_cfg qpn_group_cfgs[] = {
     { 12288,  1024, 5120, 4, 2, 0 }, // attn q + gate with k, when v is not repacked (q alone: 4,2, unstaged)
     { 10240,  6144, 5120, 3, 2, 0 }, // GDN qkv + z: Q5_K 81.7 -> 79.7 us (staged 2,4: 77.0), Q4_K 65.9 -> 61.6 (staged 63.4); no staging
     { 17408, 17408, 5120, 2, 4, 1 }, // ffn up + gate, staged as each alone (so bit-identical to two launches): Q5_K + Q4_K 137.4 -> 132.2
+    { 19968, 19968, 6656, 2, 4, 1 }, // Muse-Glimmer ffn gate + up, same split and staging as each alone
+    {  4096,  4096, 6656, 8, 1, 0 }, // Muse-Glimmer attention q + gate, same split as each alone
 };                                   //   (unstaged at 3,2: 134.3, so staging still wins)
 
 // at 5 to 8 tokens, the split of each product alone at those widths (qpn_cfgs_0095), so a pair is bit-identical to
@@ -1456,6 +1493,8 @@ static const qpn_group_shape_cfg qpn_group_cfgs_0095[] = {
     { 10240,  6144, 5120, 4, 1, 2 }, // GDN qkv + z (alone: 4,1 at mode 3 and 4,1 at mode 2)
     { 17408, 17408, 5120, 2, 4, 2 }, // ffn up + gate (alone: 2,4 at mode 2)
     { 12288,  1024, 5120, 4, 2, 3 }, // attn q + gate with k, when v is not repacked (q alone: 4,2 at mode 3)
+    { 19968, 19968, 6656, 2, 4, 2 }, // Muse-Glimmer ffn gate + up (alone: 2,4 at mode 2)
+    {  4096,  4096, 6656, 8, 1, 2 }, // Muse-Glimmer attention q + gate (alone: 8,1 at mode 2)
 };
 
 static bool ggml_cuda_qpn_group_config(const int64_t n0, const int64_t n1, const int64_t k, const int T, int & S, int & R, int & stage) {
@@ -1504,8 +1543,13 @@ bool ggml_cuda_qpn_group_ok(const ggml_tensor * a, const ggml_tensor * b, const 
     // of 1 or 2 tokens stay on two launches, as before)
     const bool pair12 = slice12 && T <= 2 && a->type == b->type && qpn_is_draft_slice(a) && qpn_is_draft_slice(b) && qpn_key_n(a) == 17408 &&
         qpn_key_n(b) == 17408 && qpn_key_k(a) == 5120;
+    // Muse's gate/up and q/gate pairs use the same split at 1 to 2 tokens as at 3 to 4; the pair kernel is
+    // instantiated for equal types only. At 9 to 16 tokens both products use the 8-token split and two B tiles.
+    const bool muse_pair = (qpn_key_n(a) == 19968 && qpn_key_n(b) == 19968 && qpn_key_k(a) == 6656) ||
+                           (qpn_key_n(a) == 4096 && qpn_key_n(b) == 4096 && qpn_key_k(a) == 6656);
+    const bool muse_pair12 = muse_pair && T <= 2 && a->type == b->type;
     // and 9 to 16 tokens (one pass of two B tiles), at the pair's 8-token split
-    return enabled && (T == 3 || T == 4 || pair12 || (T >= 5 && T <= ggml_cuda_qpn_pass_width() && (ggml_cuda_qpn_wide_mask() & 5) == 5) || ggml_cuda_qpn_draft_pair_ok(a, b, src1)) && ggml_cuda_qpn_is_repacked(a) && ggml_cuda_qpn_is_repacked(b) &&
+    return enabled && (T == 3 || T == 4 || pair12 || muse_pair12 || (T >= 5 && T <= ggml_cuda_qpn_pass_width() && (ggml_cuda_qpn_wide_mask() & 5) == 5) || ggml_cuda_qpn_draft_pair_ok(a, b, src1)) && ggml_cuda_qpn_is_repacked(a) && ggml_cuda_qpn_is_repacked(b) &&
         a->view_src == nullptr && b->view_src == nullptr && qpn_type_idx(a->type) >= 0 && qpn_type_idx(b->type) >= 0 &&
         a->ne[0] == b->ne[0] && a->ne[0] == src1->ne[0] && qpn_key_k(a) == qpn_key_k(b) &&
         ggml_cuda_qpn_group_config(qpn_key_n(a), qpn_key_n(b), qpn_key_k(a), T, S, R, stage);

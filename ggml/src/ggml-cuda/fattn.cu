@@ -5,11 +5,16 @@
 #include "fattn-tile.cuh"
 #include "fattn-vec.cuh"
 #include "fattn.cuh"
+#include "fmm2.cuh"
 #include "qsa-attn.cuh"
 
 // fattn-verify-stream.cu
 bool ggml_cuda_fattn_verify_stream_applies(const ggml_tensor * dst, int device);
 void ggml_cuda_flash_attn_ext_verify_stream(ggml_backend_cuda_context & ctx, ggml_tensor * dst);
+bool ggml_cuda_fattn_verify_gqa16_applies(const ggml_tensor * dst, int device);
+void ggml_cuda_flash_attn_ext_verify_gqa16(ggml_backend_cuda_context & ctx, ggml_tensor * dst);
+bool ggml_cuda_fattn_prefill_gqa16_applies(const ggml_tensor * dst, int device);
+void ggml_cuda_flash_attn_ext_prefill_gqa16(ggml_backend_cuda_context & ctx, ggml_tensor * dst);
 
 #if !defined(GGML_USE_HIP) && !defined(GGML_USE_MUSA)
 __launch_bounds__(256, 1)
@@ -721,7 +726,8 @@ static best_fattn_kernel ggml_cuda_get_best_fattn_kernel(const int device, const
     if (volta_mma_available(cc) && Q->ne[0] != 40 && Q->ne[0] != 72) {
         // a call over a Q8_0 cache that the streaming kernel takes (1 to 16 tokens at depth, fattn-verify-stream.cu) goes to
         // the mma case, whose dispatch runs that kernel first; the tile and vec routes would widen the whole cache to an F16 copy
-        if (ggml_is_quantized(K->type) && ggml_cuda_fattn_verify_stream_applies(dst, device)) {
+        if (ggml_is_quantized(K->type) && (ggml_cuda_fattn_verify_stream_applies(dst, device) ||
+                ggml_cuda_fattn_verify_gqa16_applies(dst, device))) {
             return BEST_FATTN_KERNEL_MMA_F16;
         }
         // the one-row call (the drafter's seven draft steps per round) on an f16 or bf16 cache of at least
@@ -802,6 +808,9 @@ size_t ggml_cuda_flash_attn_ext_get_alloc_size(int device, const ggml_tensor * d
     // the streaming kernel reads a Q8_0 cache in place and the 6-head prompt route widens it a key block at a time into its
     // own scratch (fattn-gqa6.cu, taken on Volta only): neither needs the F16 copy of the whole cache
     if (ggml_is_quantized(K->type) && (ggml_cuda_fattn_verify_stream_applies(dst, device) ||
+            ggml_cuda_fattn_verify_gqa16_applies(dst, device) ||
+            ggml_cuda_fattn_prefill_gqa16_applies(dst, device) ||
+            ggml_cuda_fattn_fmm2_applies(dst, device) ||
             (ggml_cuda_info().devices[device].cc == GGML_CUDA_CC_VOLTA && ggml_cuda_fattn_gqa6_applies(dst)))) {
         return ggml_nbytes(dst);
     }
@@ -844,8 +853,21 @@ void ggml_cuda_flash_attn_ext(ggml_backend_cuda_context & ctx, ggml_tensor * dst
     }
     // a decode graph over the whole cache (src[6]: the used key count) runs only the streaming kernel
     if (dst->src[6]) {
-        GGML_ASSERT(ggml_cuda_fattn_verify_stream_applies(dst, ggml_cuda_get_device()));
+        const int dev = ggml_cuda_get_device();
+        if (ggml_cuda_fattn_verify_gqa16_applies(dst, dev)) {
+            ggml_cuda_flash_attn_ext_verify_gqa16(ctx, dst);
+            return;
+        }
+        GGML_ASSERT(ggml_cuda_fattn_verify_stream_applies(dst, dev));
         ggml_cuda_flash_attn_ext_verify_stream(ctx, dst);
+        return;
+    }
+    if (ggml_cuda_fattn_fmm2_applies(dst, ggml_cuda_get_device())) {
+        ggml_cuda_flash_attn_ext_fmm2(ctx, dst);
+        return;
+    }
+    if (ggml_cuda_fattn_prefill_gqa16_applies(dst, ggml_cuda_get_device())) {
+        ggml_cuda_flash_attn_ext_prefill_gqa16(ctx, dst);
         return;
     }
     switch (ggml_cuda_get_best_fattn_kernel(ggml_cuda_get_device(), dst)) {
@@ -858,6 +880,10 @@ void ggml_cuda_flash_attn_ext(ggml_backend_cuda_context & ctx, ggml_tensor * dst
             ggml_cuda_flash_attn_ext_vec(ctx, dst);
             break;
         case BEST_FATTN_KERNEL_MMA_F16:
+            if (ggml_cuda_fattn_verify_gqa16_applies(dst, ggml_cuda_get_device())) {
+                ggml_cuda_flash_attn_ext_verify_gqa16(ctx, dst);
+                break;
+            }
             if (ggml_cuda_fattn_verify_stream_applies(dst, ggml_cuda_get_device())) {
                 ggml_cuda_flash_attn_ext_verify_stream(ctx, dst);
                 break;
@@ -868,8 +894,11 @@ void ggml_cuda_flash_attn_ext(ggml_backend_cuda_context & ctx, ggml_tensor * dst
 }
 
 bool ggml_cuda_flash_attn_ext_supported(int device, const ggml_tensor * dst) {
+    if (ggml_cuda_fattn_fmm2_applies(dst, device)) {
+        return true;
+    }
     if (dst->src[6]) {
-        return ggml_cuda_fattn_verify_stream_applies(dst, device);
+        return ggml_cuda_fattn_verify_gqa16_applies(dst, device) || ggml_cuda_fattn_verify_stream_applies(dst, device);
     }
     if (ggml_cuda_qsa_attn_is_sparse(dst)) {
         return ggml_cuda_qsa_attn_supported(dst);

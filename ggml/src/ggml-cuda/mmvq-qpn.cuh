@@ -92,6 +92,10 @@ void ggml_cuda_mul_mat_qpn(ggml_backend_cuda_context & ctx, const ggml_tensor * 
 // the two are compared on the device
 void ggml_cuda_qpn_to_fp16(const ggml_tensor * src0, half * dst, cudaStream_t stream, half * check_dst = nullptr);
 
+// gate and up rows interleaved (gate row r -> 2r, up row r -> 2r+1) into dst of 2*N rows x K halves, for the CUTLASS
+// SM70 FP16-accumulate SwiGLU prefill kernel; false unless both are repacked with the coalesced expansion kernel
+bool ggml_cuda_qpn_to_fp16_interleaved_pair(const ggml_tensor * gate, const ggml_tensor * up, half * dst, cudaStream_t stream);
+
 // the GGUF bytes of a whole repacked t (not a view) into dst, ggml_nbytes(t) of device memory, on stream; false if t is not
 // such a tensor or its type has no unrepack. For MMQ on a repacked weight (ggml_cuda_mul_mat, past the tensor-core kernel).
 // check_dst as for ggml_cuda_qpn_to_fp16

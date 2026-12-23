@@ -126,6 +126,7 @@ void ggml_cuda_op_shexp_gate_tail(ggml_backend_cuda_context & ctx, ggml_tensor *
 
 // LLAMA_FOLD_ATTN_GATE: mul = attn * sigmoid(cont(gate view)), without the copy
 void ggml_cuda_op_cont_sigmoid_mul(ggml_backend_cuda_context & ctx, const ggml_tensor * cont, const ggml_tensor * sigmoid, ggml_tensor * mul);
+void ggml_cuda_op_sigmoid_mul(ggml_backend_cuda_context & ctx, const ggml_tensor * gate, const ggml_tensor * sigmoid, ggml_tensor * mul);
 
 // LLAMA_FOLD_IDX_SUM: dst = the sum over dim 1 of relu(relu->src[0]), head by head, in one launch
 void ggml_cuda_op_relu_head_sum(ggml_backend_cuda_context & ctx, const ggml_tensor * relu, ggml_tensor * dst);

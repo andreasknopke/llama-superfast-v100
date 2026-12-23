@@ -8,6 +8,77 @@ path stays behind its switch. The [README](README.md) lists these one line each 
 Measurements are on one V100 PCIe 32 GB behind a PCIe Gen3 x4 eGPU link, Qwen3.8-27B `UD-Q4_K_XL` with the DFlash2
 draft, unless a section says otherwise.
 
+## 0. Volta fast path for Muse-Glimmer 1.5-30B
+
+Targets Muse-Glimmer's dense 30B shapes (`D=128`, `GQA=16`, FFN `6656 -> 19968 -> 6656`) on the V100.
+
+- **CUTLASS SM70 FP16-accumulate prefill GEMMs**: large prefill products (`T >= 4096`) decode QPN weights to FP16 and
+  run a 256x128x32 CUTLASS kernel with `half_t` accumulators instead of cuBLAS FP32 accumulation. Optional per-token
+  power-of-two input prescaling is available via `LLAMA_VOLTA_FP16_PRESCALE=1` (default off; the prefill path matches
+  the reference perplexity without it). Switch: `LLAMA_VOLTA_PREFILL_FP16_ACC=0` restores the cuBLAS FP32 route.
+- **Fused interleaved gate+up SwiGLU prefill**: two repacked QPN gate/up products followed by `SWIGLU` become one
+  coalesced interleaved QPN-to-FP16 expansion and a CUTLASS 256x128x32 SwiGLU kernel writing the F32 result directly,
+  with no gate/up F32 intermediates. Applies to Muse-Glimmer and Qwen3.8-27B; min width `LLAMA_VOLTA_SWIGLU_MIN_TOKENS`
+  (default 512), off with `LLAMA_VOLTA_SWIGLU=0`.
+- **D=128 GQA=16 streaming verify kernel (`fattn-verify-gqa16`)**: 4 warps per CTA share one 8-key K/V tile, each warp
+  owns 2 tokens x 16 heads, reads F16 or Q8_0 KV directly (no F16 cache copy), honours the whole-cache decode graph's
+  used-key count (`src[6]`), and split-K merges into F32. Enabled from 4096 keys; `LLAMA_FATTN_VERIFY_GQA16` sets the
+  threshold (`0` disables the kernel and Muse whole-cache graphs). An experimental 8-warp prefill variant
+  (`LLAMA_FATTN_PREFILL_GQA16=1`) is slower than the tuned MMA route (1231 vs 1404 tok/s at 2K) and stays off.
+- **Direct attention-gate fold**: Muse's `SIGMOID(gate) -> MUL(attn)` now folds without the `CONT` node the Qwen path had;
+  `LLAMA_FOLD_ATTN_GATE=0` disables it.
+- **Exact interval-box pruning (experimental, default off)**: a per-64-cell K bounding-box sidecar on Muse's 13 global
+  layers (`GGML_OP_KV_BOX_UPDATE`, updated from every K write) feeds a reverse-order page skip in the D=128 GQA=16
+  verify kernel. Enable with `LLAMA_MUSE_BOX_PRUNE=1`; `LLAMA_FVG_BOX_MIN_KV` and `LLAMA_FVG_BOX_THRESH` tune it.
+  At Muse's qk-norm scale (`attn_q_norm.weight = 3.87`) the exact Cauchy bound slack is ~20 nats while the softmax
+  gap at 23K-88K keys is < 10, so 0 pages are skipped even at threshold -10 (measured with a gap histogram); the path
+  is exact and safe but inactive by default.
+- **Whole-cache decode graphs for Muse's 13 global layers**: the ISWA base cache now creates the whole-cache graph for
+  `LLM_ARCH_MUSE_GLIMMER` with F16 or Q8_0 KV; the 39 SWA layers keep their fixed window cache. `LLAMA_KV_WHOLE_GRAPH=0`
+  turns it off.
+- **FMM-2 long-context prefill attention for Muse's 13 global NoPE layers** (`fmm2.cu`, `ggml-fmm2.h`): each global
+  layer gets an I8 index arena in its KV buffer (`cache_*fmm_l*`, `fmm2::arena_bytes(kv_size)` bytes). From
+  `LLAMA_MUSE_FMM2_MIN_POS` (default 16384) positions on, a prefill ubatch ingests the newly closed 64-token pages of
+  the dense-causal prefix into 512 spherical k-means clusters per KV head (cuBLAS centroid dots, argmax/histogram,
+  bucketed commit with FP32 K/K^2/V sums, exact 64-token page means) and the Volta HMMA prefill kernel (`8` warps, 16
+  tokens x 16 heads per CTA, 256 threads, 81.8 KiB dynamic SMEM) attends in four disjoint parts: exact sink
+  `[0, 64)` + local tail `[indexed_end, cta_pos)`, a one-pass 512-cluster ranking (`q.mu + log_count + isotropic
+  cumulant trace`), a second-order cumulant far field over the non-near clusters (`vmean`), and exact near-field
+  clusters with 2-level page selection past 32K (`indexed_end > 32768`). The source is the pure-CUDA FMM-2 reference
+  in `volta-revival-dense` (`nope_fmm_volta.cu`), ported to the BWE KV layout: F16 or Q8_0 cache read in place
+  (including the orthogonal Hadamard rotation BWE applies to a quantized cache), F32 Q input, F32 output into the
+  existing attention-gate fold. Below 16K tokens, and for every non-dense-causal ubatch (multi-sequence, shifted or
+  moved cells), the exact kernel runs unchanged. Switches: `LLAMA_MUSE_FMM2=0` disables arena, index and kernel;
+  `LLAMA_MUSE_FMM2_MIN_POS` (16384), `LLAMA_MUSE_FMM2_NEAR` (2048 token budget, short contexts),
+  `LLAMA_MUSE_FMM2_MAX_NEAR` (64 clusters, short contexts), `LLAMA_MUSE_FMM2_MAX_NEAR_2L` (32 clusters, 2-level),
+  `LLAMA_MUSE_FMM2_DEBUG=1` logs each launch; the arena is reset on cache clear, `seq_rm`, `seq_cp`, `seq_keep`,
+  K-shift and state restore.
+- The FMM kernel keeps its register-resident P fragment conversion (`softmax_to_half2` selects the shuffled lanes
+  without indexing a local array), which brings it from 255 registers + 144 B of spills and ~22M local-memory sectors
+  per launch to 255 registers with zero spill and no local traffic (0.94 -> 0.57 ms for a 1024-token layer).
+
+Measured on one V100-SXM2-32GB, Muse-Glimmer `UD-Q4_K_XL`:
+
+- 2K prefill (`-b 2048 -ub 2048`): 1339 -> 1423 tok/s (+6%), same greedy output; 4K-context PPL 2.9583 -> 2.9578.
+- 23K prompt server run (`-b 2048 -ub 2048`, DFlash2 K=7): prefill ~1208 tok/s, decode ~175 tok/s at high draft
+  acceptance; Q8_0 KV gives ~160 tok/s with the same greedy output.
+- Qwen3.8-27B `UD-Q4_K_S` regression: 4K-context PPL 3.2655 -> 3.2656, prefill 5.16 s -> 5.03 s per pass.
+- `LLAMA_VOLTA_FP16_PRESCALE=1`, `LLAMA_VOLTA_SWIGLU_MIN_TOKENS`, `LLAMA_FATTN_VERIFY_GQA16` tune or disable the paths.
+- Long-context prefill with FMM-2 (f16 KV, `-b 2048 -ub 2048`, prompt tokens): 67K 930 -> 1017 tok/s, 132K
+  742 -> 998 tok/s (exact attention costs grow quadratically, the FMM path stays flat). With RidgeFill on top
+  (`--ridgefill ridgefill-projector-muse-q4-kv-S24.gguf --ridgefill-mode speed --ridgefill-tail 20480
+  --ridgefill-min-prompt 60000`): 67K 1937, 132K 1923, 249K 1782, 507K (524K ctx) 1682 tok/s; RidgeFill alone at the
+  same prompts: 1477 and 1293 tok/s (FMM adds +31% and +49%). Per-launch kernel time: 2.2 ms per layer for a
+  2048-token ubatch at 57K context (planar pre-dequant 0.01 ms), ~2% of the prefill.
+- FMM-2 quality (f16 KV, PPL on the repository documentation corpus, exact -> FMM): 16K 2.8042 -> 2.8042 (inactive
+  below 16K), 37K 2.8209 -> 2.8843, 64K 2.6468 -> 2.7228 with the default 2-level budget (`MAX_NEAR_2L=32`;
+  8 clusters: 2.7757, 16: 2.7441). On 64K with RidgeFill S24: exact 2.6468, RidgeFill 2.7066, RidgeFill+FMM 2.8271.
+  Q8_0 KV (`-ctk q8_0 -ctv q8_0`, Hadamard-rotated cache): 18K PPL 3.4138 -> 3.4213, the same delta as f16.
+  DFlash2 decode is untouched: whole-cache decode graphs stay on the streaming GQA16 verify kernel.
+- Full comparison against `volta-revival-dense` (prefill + greedy decode curves up to 512K prompts,
+  decode by prompt kind, 64K PPL quality table, charts, raw `results.json` and the benchmark harness):
+  [benches/muse-v100-volta-revival](benches/muse-v100-volta-revival/README.md).
+
 ## 1. Q8_0 KV cache on the Volta attention paths
 
 Commits `bcf1877`, `5c15ec5`.

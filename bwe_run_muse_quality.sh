@@ -7,6 +7,10 @@
 # Usage: bwe_run_muse_quality.sh [ctx] [ubatch] [n-max]
 #   MUSE_MODEL / MUSE_DRAFT override the GGUF paths, MUSE_PORT the port (8084).
 set -u
+# upgraded BWE engine build (branch feature/volta-fastpath: CUTLASS FP16-acc prefill,
+# fused SwiGLU, D=128 GQA=16 verify kernel, whole-cache Muse decode graphs).
+# BWE_SERVER overrides the binary (default: the upgraded build).
+BWE_SERVER=${BWE_SERVER:-/home/andre/bwe-volta-build/bin/llama-server}
 cd /home/andre/bwe || exit 1
 
 MODEL=${MUSE_MODEL:-/home/andre/models/Muse-Glimmer-1.5-30B-UD-Q5_K_XL.gguf}
@@ -16,7 +20,7 @@ UB=${2:-2048}
 NMAX=${3:-7}
 PORT=${MUSE_PORT:-8084}
 
-exec build-rf/bin/llama-server \
+exec "$BWE_SERVER" \
   -m "$MODEL" \
   -md "$DRAFT" \
   --spec-type draft-dflash --spec-draft-n-max "$NMAX" --spec-draft-ubatch 512 \

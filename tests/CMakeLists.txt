@@ -339,6 +339,10 @@ add_executable(test-mmvq-tc test-mmvq-tc.cpp)
 target_link_libraries(test-mmvq-tc PRIVATE ggml)
 add_test(NAME test-mmvq-tc COMMAND test-mmvq-tc)
 
+add_executable(test-qpn-muse test-qpn-muse.cpp)
+target_link_libraries(test-qpn-muse PRIVATE ggml)
+add_test(NAME test-qpn-muse COMMAND test-qpn-muse)
+
 add_executable(test-qsa-select test-qsa-select.cpp)
 target_link_libraries(test-qsa-select PRIVATE ggml)
 add_test(NAME test-qsa-select COMMAND test-qsa-select)

@@ -1,4 +1,5 @@
 #include "llama-kv-cache.h"
+#include "ggml-fmm2.h"
 #include "ggml-rtimer.h"
 
 #include "llama-impl.h"
@@ -17,6 +18,11 @@
 #include <map>
 #include <stdexcept>
 #include <unordered_map>
+
+// [FMM2] CUDA FMM-2 index hooks (fmm2.cu)
+typedef bool (*fmm2_ingest_fn_t)(void * backend, ggml_tensor * state, ggml_tensor * k, ggml_tensor * v,
+        int64_t pos_begin, int64_t pos_end, int64_t * seeded_io, int64_t pos0, int64_t kv_size);
+typedef void (*fmm2_reset_fn_t)(void * backend, ggml_tensor * state, int64_t kv_size);
 
 static bool ggml_is_power_of_2(int n) {
     return (n & (n - 1)) == 0;
@@ -254,6 +260,38 @@ llama_kv_cache::llama_kv_cache(
         has_k && ggml_format_name(k, "cache_%sk_l%d", name_tag, il);
         has_v && ggml_format_name(v, "cache_%sv_l%d", name_tag, il);
 
+        // Muse-Glimmer's global (NoPE) layers keep per-64-cell K bounding boxes for exact interval-box pruning
+        // experimental: exact interval-box pruning of the 13 global NoPE layers (LLAMA_MUSE_BOX_PRUNE=1 enables it;
+        // at Muse's qk-norm scale the box bounds are too loose to skip pages at a lossless threshold, see CHANGES.md)
+        const char * kbox_env = getenv("LLAMA_MUSE_BOX_PRUNE");
+        const bool kbox_on = (kbox_env != nullptr && atoi(kbox_env) != 0) && model.arch == LLM_ARCH_MUSE_GLIMMER &&
+            !hparams.is_swa(il) && n_stream == 1 && (type_k == GGML_TYPE_F16 || type_k == GGML_TYPE_Q8_0) &&
+            (kv_size % 64) == 0 && hparams.n_embd_head_k(il) == 128 && hparams.n_embd_head_v(il) == 128 &&
+            hparams.n_head(il) == 16*hparams.n_head_kv(il) && n_embd_k_gqa == 256;
+        ggml_tensor * k_box_min = nullptr;
+        ggml_tensor * k_box_max = nullptr;
+        if (kbox_on) {
+            const uint32_t n_pages = kv_size/64;
+            k_box_min = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, n_embd_k_gqa, n_pages);
+            k_box_max = ggml_new_tensor_2d(ctx, GGML_TYPE_F32, n_embd_k_gqa, n_pages);
+            ggml_format_name(k_box_min, "cache_%skbox_min_l%d", name_tag, il);
+            ggml_format_name(k_box_max, "cache_%skbox_max_l%d", name_tag, il);
+        }
+
+        // Muse-Glimmer global (NoPE) layers: FMM-2 index arena for the long-context prefill attention
+        // (LLAMA_MUSE_FMM2=0 turns it off)
+        const char * fmm_env = getenv("LLAMA_MUSE_FMM2");
+        const bool fmm_on = (fmm_env == nullptr || atoi(fmm_env) != 0) && model.arch == LLM_ARCH_MUSE_GLIMMER &&
+            !hparams.is_swa(il) && !v_trans && n_stream == 1 && (type_k == GGML_TYPE_F16 || type_k == GGML_TYPE_Q8_0) &&
+            type_k == type_v && hparams.n_embd_head_k(il) == 128 && hparams.n_embd_head_v(il) == 128 &&
+            hparams.n_head(il) == 16*hparams.n_head_kv(il) && hparams.n_head_kv(il) == 2 &&
+            n_embd_k_gqa == 256 && n_embd_v_gqa == 256 && kv_size >= 128 && kv_size <= 4u*1024u*1024u;
+        ggml_tensor * fmm_state = nullptr;
+        if (fmm_on) {
+            fmm_state = ggml_new_tensor_1d(ctx, GGML_TYPE_I8, (int64_t) fmm2::arena_bytes((int64_t) kv_size));
+            ggml_format_name(fmm_state, "cache_%sfmm_l%d", name_tag, il);
+        }
+
         std::vector<ggml_tensor *> k_stream;
         std::vector<ggml_tensor *> v_stream;
 
@@ -264,7 +302,7 @@ llama_kv_cache::llama_kv_cache(
 
         map_layer_ids[il] = layers.size();
 
-        layers.push_back({ il, k, v, k_stream, v_stream, });
+        layers.push_back({ il, k, v, k_stream, v_stream, k_box_min, k_box_max, fmm_state, 64, 0, });
     }
 
     if (reuse) {
@@ -311,6 +349,55 @@ llama_kv_cache::llama_kv_cache(
 
         ggml_backend_buffer_clear(buf, 0);
         ctxs_bufs.emplace_back(std::move(ctx), buf);
+    }
+
+    // Muse-Glimmer K bounding-box sidecars start at +-BIG, so the first write to a page sets its exact bounds
+    // (zero would fold 0 into every bound and widen the boxes)
+    if (!hparams.no_alloc) {
+        for (auto & layer : layers) {
+            if (layer.k_box_min == nullptr || layer.k_box_max == nullptr || layer.k_box_min->buffer == nullptr) {
+                continue;
+            }
+            ggml_backend_buffer_type_t buft_box = ggml_backend_buffer_get_type(layer.k_box_min->buffer);
+            if (ggml_backend_buft_is_meta(buft_box)) {
+                continue;
+            }
+            const size_t n = ggml_nelements(layer.k_box_min);
+            std::vector<float> host(n);
+            std::fill(host.begin(), host.end(),  1.0e30f);
+            ggml_backend_tensor_set(layer.k_box_min, host.data(), 0, n*sizeof(float));
+            std::fill(host.begin(), host.end(), -1.0e30f);
+            ggml_backend_tensor_set(layer.k_box_max, host.data(), 0, n*sizeof(float));
+        }
+    }
+
+    // Muse-Glimmer FMM-2 arenas: resolve the CUDA index hooks and reset every arena to "empty index" (seeds -, pages 0)
+    if (!hparams.no_alloc) {
+        for (auto & layer : layers) {
+            if (layer.fmm_state == nullptr || layer.fmm_state->buffer == nullptr) {
+                continue;
+            }
+            ggml_backend_buffer_type_t buft_fmm = ggml_backend_buffer_get_type(layer.fmm_state->buffer);
+            if (ggml_backend_buft_is_meta(buft_fmm)) {
+                continue;
+            }
+            if (fmm2_reset_fn == nullptr) {
+                ggml_backend_dev_t dev = ggml_backend_buft_get_device(buft_fmm);
+                if (dev == nullptr) {
+                    continue;
+                }
+                ggml_backend_reg_t reg = ggml_backend_dev_backend_reg(dev);
+                fmm2_ingest_fn = ggml_backend_reg_get_proc_address(reg, "ggml_backend_cuda_fmm2_ingest");
+                fmm2_reset_fn  = ggml_backend_reg_get_proc_address(reg, "ggml_backend_cuda_fmm2_reset");
+            }
+            if (fmm2_ingest_fn == nullptr || fmm2_reset_fn == nullptr) {
+                continue;
+            }
+            layer.fmm_indexed_end = 64;
+            layer.fmm_seeded      = 0;
+            ((fmm2_reset_fn_t) fmm2_reset_fn)(nullptr, layer.fmm_state, (int64_t) kv_size);
+            fmm_has_state = true;
+        }
     }
 
     // [TAG_KQ_MASK_DEVICE] Allocate plain mirrors after the KV buffers: a meta
@@ -372,16 +459,30 @@ llama_kv_cache::llama_kv_cache(
     // graph keeps one shape instead of changing at every multiple of 256 (LLAMA_KV_WHOLE_GRAPH=0: off)
     {
         const char * ew = getenv("LLAMA_KV_WHOLE_GRAPH");
-        bool ok = (ew == nullptr || atoi(ew) != 0) && model.arch == LLM_ARCH_QWEN35 && kqm_fn != nullptr && !kqm_cells.empty() &&
+        const bool is_qwen = model.arch == LLM_ARCH_QWEN35;
+        const bool is_muse = model.arch == LLM_ARCH_MUSE_GLIMMER;
+        bool ok = (ew == nullptr || atoi(ew) != 0) && (is_qwen || is_muse) &&
+                (!is_qwen || (kqm_fn != nullptr && !kqm_cells.empty())) &&
                 n_stream == 1 && swa_type == LLAMA_SWA_TYPE_NONE && !hparams.use_alibi && !hparams.attn_soft_cap && !layers.empty();
+        if (is_muse) {
+            const char * eg = getenv("LLAMA_FATTN_VERIFY_GQA16");
+            if (eg != nullptr && atoi(eg) == 0) {
+                ok = false;
+            }
+        }
         for (const auto & layer : layers) {
             if (!ok) {
                 break;
             }
             const uint32_t il = layer.il;
-            ok = layer.k && layer.v && layer.k->type == GGML_TYPE_F16 && layer.v->type == GGML_TYPE_F16 &&
-                hparams.n_embd_head_k(il) == 256 && hparams.n_embd_head_v(il) == 256 &&
-                hparams.n_head(il) == 6*hparams.n_head_kv(il) && !hparams.is_swa(il);
+            const bool type_ok = layer.k && layer.v && !hparams.is_swa(il) &&
+                (is_qwen ? (layer.k->type == GGML_TYPE_F16 && layer.v->type == GGML_TYPE_F16)
+                         : ((layer.k->type == GGML_TYPE_F16 && layer.v->type == GGML_TYPE_F16) ||
+                            (layer.k->type == GGML_TYPE_Q8_0 && layer.v->type == GGML_TYPE_Q8_0)));
+            const bool shape_ok = is_qwen
+                ? (hparams.n_embd_head_k(il) == 256 && hparams.n_embd_head_v(il) == 256 && hparams.n_head(il) == 6*hparams.n_head_kv(il))
+                : (hparams.n_embd_head_k(il) == 128 && hparams.n_embd_head_v(il) == 128 && hparams.n_head(il) == 16*hparams.n_head_kv(il));
+            ok = type_ok && shape_ok;
         }
         int min_keys = 0;
         int max_tok  = 0;
@@ -488,6 +589,9 @@ void llama_kv_cache::clear(bool data) {
             ggml_backend_buffer_clear(buf.get(), 0);
         }
     }
+
+    // after the buffer clear: it also zeroes the FMM arenas, whose control block and head_page arrays the reset sets
+    fmm_reset_all();
 }
 
 bool llama_kv_cache::seq_rm(llama_seq_id seq_id, llama_pos p0, llama_pos p1) {
@@ -496,6 +600,8 @@ bool llama_kv_cache::seq_rm(llama_seq_id seq_id, llama_pos p0, llama_pos p1) {
     if (other) {
         return true;
     }
+
+    fmm_reset_all();
 
     // TODO: fix incosistent handling of `seq_id < 0` and `seq_id == -1` in the codebase [TAG_LLAMA_SEQ_ID_NEG]
     GGML_ASSERT(seq_id == -1 || (seq_id >= 0 && (size_t) seq_id < seq_to_stream.size()));
@@ -593,6 +699,8 @@ void llama_kv_cache::seq_cp(llama_seq_id seq_id_src, llama_seq_id seq_id_dst, ll
         return;
     }
 
+    fmm_reset_all();
+
     GGML_ASSERT(seq_id_src >= 0 && (size_t) seq_id_src < seq_to_stream.size());
     GGML_ASSERT(seq_id_dst >= 0 && (size_t) seq_id_dst < seq_to_stream.size());
 
@@ -685,6 +793,8 @@ void llama_kv_cache::seq_keep(llama_seq_id seq_id) {
         return;
     }
 
+    fmm_reset_all();
+
     GGML_ASSERT(seq_id >= 0 && (size_t) seq_id < seq_to_stream.size());
 
     auto & cells = v_cells[seq_to_stream[seq_id]];
@@ -717,6 +827,11 @@ void llama_kv_cache::seq_add(llama_seq_id seq_id, llama_pos p0, llama_pos p1, ll
 
     auto & cells = v_cells[seq_to_stream[seq_id]];
     auto & head  = v_heads[seq_to_stream[seq_id]];
+
+    if (shift != 0) {
+        // shifted positions no longer match the FMM index's cell == position assumption
+        fmm_reset_all();
+    }
 
     if (shift == 0) {
         return;
@@ -2107,6 +2222,33 @@ void llama_kv_cache::cells_jrnl_enable() {
     }
 }
 
+bool llama_kv_cache::get_fmm_state(int32_t il, ggml_tensor ** state) const {
+    const auto it = map_layer_ids.find(il);
+    if (it == map_layer_ids.end()) {
+        return false;
+    }
+    const kv_layer & layer = layers[it->second];
+    if (layer.fmm_state == nullptr) {
+        return false;
+    }
+    *state = layer.fmm_state;
+    return true;
+}
+
+bool llama_kv_cache::get_k_box(int32_t il, ggml_tensor ** k_box_min, ggml_tensor ** k_box_max) const {
+    const auto it = map_layer_ids.find(il);
+    if (it == map_layer_ids.end()) {
+        return false;
+    }
+    const auto & layer = layers[it->second];
+    if (layer.k_box_min == nullptr || layer.k_box_max == nullptr) {
+        return false;
+    }
+    *k_box_min = layer.k_box_min;
+    *k_box_max = layer.k_box_max;
+    return true;
+}
+
 uint32_t llama_kv_cache::get_n_kv(const slot_info & sinfo) const {
     uint32_t result = 0;
 
@@ -2991,6 +3133,92 @@ typedef bool (*kqm_fn_t)(ggml_backend_t backend, ggml_tensor * mask, ggml_tensor
         const int32_t * p, const int32_t * py, const int32_t * px, int32_t n_tokens, bool use_2d,
         const int32_t * upd, int32_t upd_lo, int32_t upd_n, int32_t kv_lo);
 
+void llama_kv_cache::fmm_reset_all() {
+    if (!fmm_has_state || fmm2_reset_fn == nullptr || layers.empty()) {
+        return;
+    }
+    const int64_t kv_sz = (int64_t) get_size();
+    for (auto & layer : layers) {
+        if (layer.fmm_state == nullptr) {
+            continue;
+        }
+        layer.fmm_indexed_end = 64;
+        layer.fmm_seeded      = 0;
+        ((fmm2_reset_fn_t) fmm2_reset_fn)(nullptr, layer.fmm_state, kv_sz);
+    }
+}
+
+ggml_backend_t llama_kv_cache::fmm_device_backend(ggml_backend_sched_t sched) const {
+    if (!fmm_has_state || layers.empty() || layers.front().fmm_state == nullptr) {
+        return nullptr;
+    }
+    if (sched == nullptr) {
+        return fmm_backend;
+    }
+    ggml_backend_buffer_t buf = layers.front().fmm_state->buffer;
+    if (buf == nullptr) {
+        return nullptr;
+    }
+    ggml_backend_buffer_type_t buft = ggml_backend_buffer_get_type(buf);
+    if (ggml_backend_buft_is_host(buft)) {
+        return nullptr;
+    }
+    for (int i = 0; i < ggml_backend_sched_get_n_backends(sched); ++i) {
+        ggml_backend_t backend = ggml_backend_sched_get_backend(sched, i);
+        ggml_backend_dev_t dev = ggml_backend_get_device(backend);
+        if (dev && ggml_backend_dev_type(dev) != GGML_BACKEND_DEVICE_TYPE_CPU && ggml_backend_supports_buft(backend, buft)) {
+            fmm_backend = backend;
+            return backend;
+        }
+    }
+    return nullptr;
+}
+
+void llama_kv_cache::set_input_fmm(const llama_ubatch * ubatch) {
+    if (!fmm_has_state || fmm2_ingest_fn == nullptr || fmm_backend == nullptr || ubatch == nullptr || ubatch->n_tokens == 0) {
+        return;
+    }
+    const int64_t p0 = ubatch->pos[0];
+    if (p0 < 0) {
+        return;
+    }
+    // the index starts together with the FMM attention (LLAMA_MUSE_FMM2_MIN_POS, default 16384 tokens): the first
+    // ingest then seeds the centroids from the whole prefix instead of a short early chunk
+    static const int64_t fmm_min_pos = [] { const char * e = getenv("LLAMA_MUSE_FMM2_MIN_POS"); return e ? (int64_t) atoll(e) : (int64_t) 16384; }();
+    if (p0 < fmm_min_pos) {
+        return;
+    }
+    const int64_t kv_sz    = (int64_t) get_size();
+    const int64_t page_end = p0 & ~int64_t(63);
+    auto * ingest = (fmm2_ingest_fn_t) fmm2_ingest_fn;
+    for (auto & layer : layers) {
+        if (layer.fmm_state == nullptr) {
+            continue;
+        }
+        if (page_end < layer.fmm_indexed_end) {
+            // the sequence no longer covers the indexed prefix: start the index over
+            layer.fmm_indexed_end = 64;
+            layer.fmm_seeded      = 0;
+            if (fmm2_reset_fn != nullptr) {
+                ((fmm2_reset_fn_t) fmm2_reset_fn)(fmm_backend, layer.fmm_state, kv_sz);
+            }
+        }
+        const int64_t pos_begin = layer.fmm_indexed_end;
+        int64_t pos_end = pos_begin;
+        if (page_end > pos_begin && page_end > 64) {
+            pos_end = std::min(page_end, kv_sz);
+        }
+        if (pos_end < pos_begin) {
+            pos_end = pos_begin;
+        }
+        if (!ingest(fmm_backend, layer.fmm_state, layer.k, layer.v, pos_begin, pos_end,
+                    &layer.fmm_seeded, p0, kv_sz)) {
+            continue;
+        }
+        layer.fmm_indexed_end = std::max(pos_begin, pos_end);
+    }
+}
+
 ggml_backend_t llama_kv_cache::kq_mask_device_backend(ggml_backend_sched_t sched, const ggml_tensor * mask, bool causal_attn) const {
     if (kqm_cells.empty() || mask == nullptr || sched == nullptr) {
         return nullptr;
@@ -3451,6 +3679,8 @@ void llama_kv_cache::state_write(llama_io_write_i & io, llama_seq_id seq_id, lla
     if (other) {
         return;
     }
+
+    const_cast<llama_kv_cache *>(this)->fmm_reset_all();
 
     GGML_UNUSED(flags);
 
@@ -4206,6 +4436,29 @@ bool llama_kv_cache_context::ridgefill_dense_causal(const llama_ubatch & ubatch)
                 ubatch.pos[i + 2*ubatch.n_tokens], ubatch.pos[i + ubatch.n_tokens])) { return false; }
     }
     return true;
+}
+
+bool llama_kv_cache_context::get_k_box(int32_t il, ggml_tensor ** k_box_min, ggml_tensor ** k_box_max) const {
+    return kv->get_k_box(il, k_box_min, k_box_max);
+}
+
+bool llama_kv_cache_context::get_fmm_state(int32_t il, ggml_tensor ** state) const {
+    return kv->get_fmm_state(il, state);
+}
+
+void llama_kv_cache_context::set_input_fmm(const llama_ubatch * ubatch) const {
+    kv->set_input_fmm(ubatch);
+}
+
+bool llama_kv_cache_context::fmm_eligible(const llama_ubatch & ubatch, bool causal_attn) const {
+    if (kv == nullptr || !kv->fmm_available() || !causal_attn || ubatch.n_tokens <= 16) {
+        return false;
+    }
+    return ridgefill_dense_causal(ubatch);
+}
+
+ggml_backend_t llama_kv_cache_context::fmm_device_backend(ggml_backend_sched_t sched) const {
+    return kv->fmm_device_backend(sched);
 }
 
 uint32_t llama_kv_cache_context::get_n_kv() const {

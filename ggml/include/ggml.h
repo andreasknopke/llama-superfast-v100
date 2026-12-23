@@ -624,6 +624,8 @@ extern "C" {
         GGML_OP_TOP_K_SPLIT,
         GGML_OP_DRAFT_PICK,
 
+        GGML_OP_KV_BOX_UPDATE, // updates the per-page K bounding boxes of a KV cache in place
+
         GGML_OP_COUNT,
     };
 
@@ -2599,6 +2601,25 @@ extern "C" {
     GGML_API void ggml_flash_attn_ext_set_kv_count(
             struct ggml_tensor * a,
             struct ggml_tensor * count);
+
+    // box_min/box_max: F32 [n_embd_k_gqa, n_kv/64] per-64-cell K bounds of a whole-cache decode graph (src[7], src[8])
+    GGML_API void ggml_flash_attn_ext_set_kv_box(
+            struct ggml_tensor * a,
+            struct ggml_tensor * box_min,
+            struct ggml_tensor * box_max);
+
+    // state: I8 arena of a Muse-Glimmer global layer's FMM-2 index (src[9]); the kernel reads pos0/indexed_end from it
+    GGML_API void ggml_flash_attn_ext_set_fmm(
+            struct ggml_tensor * a,
+            struct ggml_tensor * state);
+
+    // in-place update of the per-64-cell K bounding boxes from the rows a SET_ROWS wrote into the K cache
+    GGML_API struct ggml_tensor * ggml_kv_box_update(
+            struct ggml_context * ctx,
+            struct ggml_tensor  * k_set,
+            struct ggml_tensor  * idxs,
+            struct ggml_tensor  * box_min,
+            struct ggml_tensor  * box_max);
 
     // TODO: needs to be adapted to ggml_flash_attn_ext
     GGML_API struct ggml_tensor * ggml_flash_attn_back(

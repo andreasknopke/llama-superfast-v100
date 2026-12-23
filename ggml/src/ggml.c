@@ -1131,9 +1131,10 @@ static const char * GGML_OP_NAME[GGML_OP_COUNT] = {
     "ALLREDUCE",
     "TOP_K_SPLIT",
     "DRAFT_PICK",
+    "KV_BOX_UPDATE",
 };
 
-static_assert(GGML_OP_COUNT == 108, "GGML_OP_COUNT != 108");
+static_assert(GGML_OP_COUNT == 109, "GGML_OP_COUNT != 109");
 
 static const char * GGML_OP_SYMBOL[GGML_OP_COUNT] = {
     "none",
@@ -1254,9 +1255,10 @@ static const char * GGML_OP_SYMBOL[GGML_OP_COUNT] = {
     "allreduce(x)",
     "top_k_split(x)",
     "draft_pick(x)",
+    "kv_box_update(k, idxs, min, max)",
 };
 
-static_assert(GGML_OP_COUNT == 108, "GGML_OP_COUNT != 108");
+static_assert(GGML_OP_COUNT == 109, "GGML_OP_COUNT != 109");
 
 static_assert(GGML_OP_POOL_COUNT == 2, "GGML_OP_POOL_COUNT != 2");
 
@@ -4079,6 +4081,35 @@ struct ggml_tensor * ggml_set_rows(
     return result;
 }
 
+// ggml_kv_box_update
+
+struct ggml_tensor * ggml_kv_box_update(
+        struct ggml_context * ctx,
+        struct ggml_tensor  * k_set,
+        struct ggml_tensor  * idxs,
+        struct ggml_tensor  * box_min,
+        struct ggml_tensor  * box_max) {
+    GGML_ASSERT(k_set->op == GGML_OP_SET_ROWS);
+    GGML_ASSERT(idxs->type == GGML_TYPE_I64 || idxs->type == GGML_TYPE_I32);
+    GGML_ASSERT(box_min->type == GGML_TYPE_F32 && box_max->type == GGML_TYPE_F32);
+    GGML_ASSERT(ggml_are_same_shape(box_min, box_max));
+    GGML_ASSERT(k_set->type == GGML_TYPE_F16 || k_set->type == GGML_TYPE_Q8_0);
+    GGML_ASSERT(k_set->ne[0] == box_min->ne[0]);
+    GGML_ASSERT(k_set->ne[2] == 1 && k_set->ne[3] == 1);
+    GGML_ASSERT(k_set->ne[1] == 64*box_min->ne[1]);
+
+    // in place on box_min: the result shares its data (the caller expands it so the write is ordered before the attention)
+    struct ggml_tensor * result = ggml_view_tensor(ctx, box_min);
+
+    result->op     = GGML_OP_KV_BOX_UPDATE;
+    result->src[0] = k_set;
+    result->src[1] = idxs;
+    result->src[2] = box_min;
+    result->src[3] = box_max;
+
+    return result;
+}
+
 // ggml_diag
 
 struct ggml_tensor * ggml_diag(
@@ -5765,6 +5796,31 @@ void ggml_flash_attn_ext_set_kv_count(
     GGML_ASSERT(ggml_nelements(count) == 1);
 
     a->src[6] = count;
+}
+
+void ggml_flash_attn_ext_set_fmm(
+        struct ggml_tensor * a,
+        struct ggml_tensor * state) {
+    GGML_ASSERT(a->op == GGML_OP_FLASH_ATTN_EXT);
+    GGML_ASSERT(a->src[9] == NULL);
+    GGML_ASSERT(state != NULL);
+    GGML_ASSERT(state->type == GGML_TYPE_I8);
+
+    a->src[9] = state;
+}
+
+void ggml_flash_attn_ext_set_kv_box(
+        struct ggml_tensor * a,
+        struct ggml_tensor * box_min,
+        struct ggml_tensor * box_max) {
+    GGML_ASSERT(a->op == GGML_OP_FLASH_ATTN_EXT);
+    GGML_ASSERT(a->src[7] == NULL && a->src[8] == NULL);
+    GGML_ASSERT(box_min != NULL && box_max != NULL);
+    GGML_ASSERT(box_min->type == GGML_TYPE_F32 && box_max->type == GGML_TYPE_F32);
+    GGML_ASSERT(ggml_are_same_shape(box_min, box_max));
+
+    a->src[7] = box_min;
+    a->src[8] = box_max;
 }
 
 // ggml_flash_attn_back

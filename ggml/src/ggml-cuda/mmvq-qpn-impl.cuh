@@ -416,7 +416,7 @@ static __device__ __forceinline__ int qpn_code4(const uint32_t * c4, const int l
 // four 16-byte stores, so every row goes out as whole 512-byte runs. Rebuilding the GGUF blocks first (one warp, 256 serial
 // steps per row, the other warps waiting) ran at a third of the memory bandwidth: 0.8 ms per 27B FFN weight
 template <ggml_type type>
-static __global__ void __launch_bounds__(256) qpn_to_fp16_fast_kernel(const char * __restrict__ W, half * __restrict__ y, const int nsb, const int64_t K) {
+static __global__ void __launch_bounds__(256) qpn_to_fp16_fast_kernel(const char * __restrict__ W, half * __restrict__ y, const int nsb, const int64_t K, const int interleave, const int half_idx) {
     constexpr int TSB = qpn_tsb<type>();
     const int tile = blockIdx.x / nsb, sb = blockIdx.x % nsb;
     const int r = threadIdx.x / 8, j = threadIdx.x % 8;
@@ -476,7 +476,8 @@ static __global__ void __launch_bounds__(256) qpn_to_fp16_fast_kernel(const char
             v[l] = d * kvalues_iq4nl[qpn_code4<type>(c4, l)];
         }
     }
-    uint4 * dst = (uint4 *) (y + (int64_t) (tile*32 + r)*K + sb*QK_K + 32*j);
+    const int64_t out_row = interleave ? (int64_t) (tile*32 + r)*2 + half_idx : (int64_t) (tile*32 + r);
+    uint4 * dst = (uint4 *) (y + out_row*K + sb*QK_K + 32*j);
 #pragma unroll
     for (int c = 0; c < 4; ++c) {
         half2 h[4];

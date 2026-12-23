@@ -28,7 +28,10 @@
 #include "ggml-cuda/diffusion-sampling.cuh"
 #include "ggml-cuda/fattn.cuh"
 #include "ggml-cuda/fattn-banded.cuh"
+#include "ggml-cuda/kv-box.cuh"
+#include "ggml-cuda/fmm2.cuh"
 #include "ggml-cuda/fwht.cuh"
+#include "ggml-cuda/volta-cutlass-gemm.cuh"
 #include "ggml-cuda/getrows.cuh"
 #include "ggml-cuda/im2col.cuh"
 #include "ggml-cuda/mmf.cuh"
@@ -1860,6 +1863,104 @@ struct batched_mul_mat_traits<GGML_TYPE_F16> {
     static inline auto convert_nc(ggml_type src_type) { return ggml_get_to_fp16_nc_cuda(src_type); }
 };
 
+// Volta FP16-accumulate prefill GEMMs: large QPN-expanded (or plain F16) products run through
+// cuBLAS with a 16-bit accumulator, which is what the V100 tensor cores do natively. Every input
+// column is prescaled by a power of two (exact, no mantissa loss) so the FP16 accumulator cannot
+// overflow, and the output is rescaled in F32. LLAMA_VOLTA_PREFILL_FP16_ACC=0 restores the F32 path.
+static bool ggml_cuda_volta_fp16_acc_enabled() {
+    static const bool on = [] {
+        const char * e = getenv("LLAMA_VOLTA_PREFILL_FP16_ACC");
+        return e == nullptr || atoi(e) != 0;
+    }();
+    return on;
+}
+
+static bool ggml_cuda_volta_fp16_prescale_enabled() {
+    static const bool on = [] {
+        const char * e = getenv("LLAMA_VOLTA_FP16_PRESCALE");
+        return e != nullptr && atoi(e) != 0;
+    }();
+    return on;
+}
+
+static bool ggml_cuda_volta_fp16_acc_applies(
+        const ggml_tensor * src0, const ggml_tensor * src1, const ggml_tensor * dst, int cc) {
+    if (cc != GGML_CUDA_CC_VOLTA || !ggml_cuda_volta_fp16_acc_enabled()) {
+        return false;
+    }
+    const ggml_prec prec = ggml_prec(dst->op_params[0]);
+    if (prec != GGML_PREC_UNDEFINED && prec <= GGML_PREC_F32) {
+        return false;
+    }
+    // 2-D products only, and only the large prefill shapes: skip lm_head (N > 65536) and the
+    // attention k/v projections (N = 256), whose FP16 outputs would either over/underflow or gain nothing.
+    if (src0->ne[2] != 1 || src0->ne[3] != 1 || src1->ne[2] != 1 || src1->ne[3] != 1) {
+        return false;
+    }
+    if (src0->ne[1] < 1024 || src0->ne[1] > 65536) {
+        return false;
+    }
+    static const int min_tokens = [] {
+        const char * e = getenv("LLAMA_VOLTA_FP16_ACC_MIN");
+        return e != nullptr ? atoi(e) : 4096;
+    }();
+    if (src1->ne[1] < min_tokens) {
+        return false;
+    }
+    if (src1->type != GGML_TYPE_F32 || dst->type != GGML_TYPE_F32 || !ggml_is_contiguous(src1)) {
+        return false;
+    }
+    return true;
+}
+
+static __global__ void k_volta_prescale_f32_to_f16(
+        const float * __restrict__ src, half * __restrict__ dst, float * __restrict__ rescale,
+        const int64_t K, const float thresh) {
+    const int64_t col = blockIdx.x;
+    const float * x = src + col*K;
+    __shared__ float smem[256];
+    float m = 0.0f;
+    for (int64_t i = threadIdx.x; i < K; i += blockDim.x) {
+        m = fmaxf(m, fabsf(x[i]));
+    }
+    smem[threadIdx.x] = m;
+    __syncthreads();
+    for (int s = 128; s > 0; s >>= 1) {
+        if (threadIdx.x < s) {
+            smem[threadIdx.x] = fmaxf(smem[threadIdx.x], smem[threadIdx.x + s]);
+        }
+        __syncthreads();
+    }
+    __shared__ float s_scale;
+    if (threadIdx.x == 0) {
+        const float mx = smem[0];
+        int e = 0;
+        if (mx > 0.0f && mx > thresh) {
+            int er = 0;
+            frexpf(mx / thresh, &er);
+            e = er;
+        }
+        s_scale = ldexpf(1.0f, -e);
+        rescale[col] = ldexpf(1.0f, e);
+    }
+    __syncthreads();
+    const float scale = s_scale;
+    for (int64_t i = threadIdx.x; i < K; i += blockDim.x) {
+        dst[col*K + i] = __float2half(x[i] * scale);
+    }
+}
+
+static __global__ void k_volta_rescale_f32(
+        const half * __restrict__ src, float * __restrict__ dst, const float * __restrict__ rescale,
+        const int64_t ne0) {
+    const int64_t i = (int64_t) blockIdx.x*blockDim.x + threadIdx.x;
+    if (i >= ne0) {
+        return;
+    }
+    const int64_t col = blockIdx.y;
+    dst[col*ne0 + i] = __half2float(src[col*ne0 + i]) * rescale[col];
+}
+
 template<ggml_type compute_type>
 static void ggml_cuda_mul_mat_cublas_impl(ggml_backend_cuda_context & ctx, const ggml_tensor * src0, const ggml_tensor * src1, ggml_tensor * dst) {
     using traits = batched_mul_mat_traits<compute_type>;
@@ -1893,8 +1994,14 @@ static void ggml_cuda_mul_mat_cublas_impl(ggml_backend_cuda_context & ctx, const
     const cuda_t * src0_ptr = nullptr;
     const cuda_t * src1_ptr = nullptr;
 
+    const int cc = ggml_cuda_info().devices[ctx.device].cc;
+    const bool volta_f16_acc = compute_type == GGML_TYPE_F16 &&
+        ggml_cuda_volta_fp16_acc_applies(src0, src1, dst, cc);
+    const bool volta_f16_prescale = volta_f16_acc && ggml_cuda_volta_fp16_prescale_enabled();
+
     ggml_cuda_pool_alloc<cuda_t> src0_alloc(ctx.pool());
     ggml_cuda_pool_alloc<cuda_t> src1_alloc(ctx.pool());
+    ggml_cuda_pool_alloc<float> src1_rescale_alloc(ctx.pool());
 
     bool is_src0_cont_2 = ggml_is_contiguous_2(src0);
     bool is_src1_cont_2 = ggml_is_contiguous_2(src1);
@@ -1929,7 +2036,25 @@ static void ggml_cuda_mul_mat_cublas_impl(ggml_backend_cuda_context & ctx, const
     } else {
         src1_alloc.alloc(ggml_nelements(src1));
 
-        if (ggml_is_contiguously_allocated(src1)) {
+        if (volta_f16_acc) {
+            if constexpr (compute_type == GGML_TYPE_F16) {
+                if (volta_f16_prescale) {
+                    src1_rescale_alloc.alloc(ne11);
+                    const float thresh = src0->ne[0] >= 16384 ? 0.0625f : 1.0f;
+                    k_volta_prescale_f32_to_f16<<<(unsigned) ne11, 256, 0, main_stream>>>(
+                        (const float *) src1->data, src1_alloc.get(), src1_rescale_alloc.get(), ne10, thresh);
+                    CUDA_CHECK(cudaGetLastError());
+                } else {
+                    const auto convert_func = traits::convert(src1->type);
+                    GGML_ASSERT(convert_func != nullptr);
+                    convert_func(src1->data, src1_alloc.get(), ggml_nelements(src1), main_stream);
+                }
+            }
+            s11 = ne10;
+            s12 = ne11*s11;
+            s13 = ne12*s12;
+            is_src1_cont_2 = true;
+        } else if (ggml_is_contiguously_allocated(src1)) {
             const auto convert_func = traits::convert(src1->type);
             GGML_ASSERT(convert_func != nullptr);
             convert_func(src1->data, src1_alloc.get(), ggml_nelements(src1), main_stream);
@@ -1964,7 +2089,6 @@ static void ggml_cuda_mul_mat_cublas_impl(ggml_backend_cuda_context & ctx, const
     const void * alpha = traits::get_alpha();
     const void * beta = traits::get_beta();
 
-    const int cc = ggml_cuda_info().devices[ctx.device].cc;
     bool prefer_f32_output = false;
     if (compute_type == GGML_TYPE_F16) {
         prefer_f32_output = cc == GGML_CUDA_CC_VOLTA || GGML_CUDA_CC_IS_RDNA4(cc) || GGML_CUDA_CC_IS_CDNA(cc);
@@ -1972,7 +2096,7 @@ static void ggml_cuda_mul_mat_cublas_impl(ggml_backend_cuda_context & ctx, const
         prefer_f32_output = !GGML_CUDA_CC_IS_RDNA3(cc) && !GGML_CUDA_CC_IS_CDNA(cc);
     }
 
-    if (prefer_f32_output) {
+    if (prefer_f32_output && !volta_f16_acc) {
         dst_ptr = (char *) dst_ddf;
         cu_compute_type = batched_mul_mat_traits<GGML_TYPE_F32>::compute_type;
         cu_data_type = batched_mul_mat_traits<GGML_TYPE_F32>::data_type;
@@ -1999,6 +2123,26 @@ static void ggml_cuda_mul_mat_cublas_impl(ggml_backend_cuda_context & ctx, const
 
     const auto cu_gemm_algo = f32_pedantic ?
         CUBLAS_GEMM_DEFAULT : CUBLAS_GEMM_DEFAULT_TENSOR_OP;
+
+    if (volta_f16_acc) {
+        if constexpr (compute_type == GGML_TYPE_F16) {
+            // 256x128x32 CUTLASS SM70 kernel with FP16 accumulators; the input column was power-of-two
+            // prescaled above, so the rescale kernel puts the result back in F32.
+            if (s01 == ne00 && s11 == ne10 &&
+                    ggml_cuda_volta_cutlass_gemm_f16acc(src1_ptr, src0_ptr, dst_temp.get(),
+                        (int) ne11, (int) ne01, (int) ne10, main_stream)) {
+                if (volta_f16_prescale) {
+                    k_volta_rescale_f32<<<dim3((unsigned) ((ne0 + 255)/256), (unsigned) ne1), 256, 0, main_stream>>>(
+                        dst_temp.get(), dst_ddf, src1_rescale_alloc.get(), ne0);
+                    CUDA_CHECK(cudaGetLastError());
+                } else {
+                    const to_fp32_cuda_t to_fp32_cuda = ggml_get_to_fp32_cuda(traits::ggml_type_val);
+                    to_fp32_cuda(dst_temp.get(), dst_ddf, ne_dst, main_stream);
+                }
+                return;
+            }
+        }
+    }
 
     GGML_ASSERT(ne12 % ne02 == 0);
     GGML_ASSERT(ne13 % ne03 == 0);
@@ -2095,8 +2239,18 @@ static void ggml_cuda_mul_mat_cublas_impl(ggml_backend_cuda_context & ctx, const
 
     // Convert output back to F32 if needed
     if (cu_data_type != CUDA_R_32F) {
-        const to_fp32_cuda_t to_fp32_cuda = ggml_get_to_fp32_cuda(traits::ggml_type_val);
-        to_fp32_cuda(dst_temp.get(), dst_ddf, ne_dst, main_stream);
+        if constexpr (compute_type == GGML_TYPE_F16) {
+            if (volta_f16_prescale) {
+                k_volta_rescale_f32<<<dim3((unsigned) ((ne0 + 255)/256), (unsigned) ne1), 256, 0, main_stream>>>(
+                    dst_temp.get(), dst_ddf, src1_rescale_alloc.get(), ne0);
+                CUDA_CHECK(cudaGetLastError());
+                return;
+            }
+        }
+        {
+            const to_fp32_cuda_t to_fp32_cuda = ggml_get_to_fp32_cuda(traits::ggml_type_val);
+            to_fp32_cuda(dst_temp.get(), dst_ddf, ne_dst, main_stream);
+        }
     }
 }
 
@@ -3135,6 +3289,9 @@ static bool ggml_cuda_compute_forward(ggml_backend_cuda_context & ctx, struct gg
             break;
         case GGML_OP_QSA_UNION:
             ggml_cuda_op_qsa_union(ctx, dst);
+            break;
+        case GGML_OP_KV_BOX_UPDATE:
+            ggml_cuda_op_kv_box_update(ctx, dst);
             break;
         default:
             return false;
@@ -5388,6 +5545,25 @@ static int ggml_cuda_try_fuse_glue(ggml_backend_cuda_context * cuda_ctx, ggml_cg
         }
     }
 
+    // Muse-Glimmer's attention gate is a direct product: gate = MUL_MAT(...) -> SIGMOID -> MUL with the attention output
+    if (fold_attn_gate && node->op == GGML_OP_UNARY && ggml_get_unary_op(node) == GGML_UNARY_OP_SIGMOID &&
+            i + 1 < cgraph->n_nodes && node->type == GGML_TYPE_F32 && !(node->flags & GGML_TENSOR_FLAG_OUTPUT)) {
+        ggml_tensor * mul   = cgraph->nodes[i + 1];
+        const ggml_tensor * gate = node->src[0];
+        const ggml_tensor * attn = mul->op == GGML_OP_MUL ? (mul->src[0] == node ? mul->src[1] : mul->src[0]) : nullptr;
+        if (mul->op == GGML_OP_MUL && (mul->src[0] == node) != (mul->src[1] == node) &&
+                ggml_node_has_n_uses(cgraph, i, 1) && gate && attn && gate->type == GGML_TYPE_F32 &&
+                attn->type == GGML_TYPE_F32 && mul->type == GGML_TYPE_F32 && ggml_is_contiguous(mul) &&
+                ggml_are_same_shape(gate, mul) && ggml_are_same_shape(attn, mul) &&
+                attn->nb[0] == sizeof(float) && ggml_is_contiguous_1(attn) && attn->ne[2] == 1 && attn->ne[3] == 1 &&
+                gate->nb[0] % sizeof(float) == 0 && !glue_overlap(mul, gate) &&
+                (!glue_overlap(mul, attn) || (mul->data == attn->data && ggml_are_same_layout(mul, attn)))) {
+            ggml_cuda_glue_fold_count(cuda_ctx, cgraph, i, 4);
+            ggml_cuda_op_sigmoid_mul(*cuda_ctx, gate, node, mul);
+            return 1;
+        }
+    }
+
     // LLAMA_FOLD_ATTN_GATE: CONT of the gate's view -> SIGMOID -> MUL by the attention output, the
     // gate read through the view. The product may sit in place of the attention output, not over the gate's source
     if (fold_attn_gate && node->op == GGML_OP_CONT && i + 2 < cgraph->n_nodes) {
@@ -5604,6 +5780,91 @@ static const ggml_tensor * ggml_cuda_p2p_ar_of(const ggml_cgraph * cgraph, const
     return nullptr;
 }
 
+// Volta SM70 prefill fusion: two repacked QPN gate/up products followed by SWIGLU become one interleaved-weight
+// CUTLASS 256x128x32 kernel with FP16 accumulators, writing the F32 SwiGLU output directly (no gate/up F32 buffers).
+static bool ggml_cuda_volta_swiglu_enabled() {
+    static const bool on = [] {
+        const char * e = getenv("LLAMA_VOLTA_SWIGLU");
+        return e == nullptr || atoi(e) != 0;
+    }();
+    return on;
+}
+
+static int ggml_cuda_volta_swiglu_min_tokens() {
+    static const int v = [] {
+        const char * e = getenv("LLAMA_VOLTA_SWIGLU_MIN_TOKENS");
+        return e ? atoi(e) : 512;
+    }();
+    return v;
+}
+
+static int ggml_cuda_try_fuse_volta_swiglu_prefill(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgraph, int i) {
+    if (!ggml_cuda_volta_swiglu_enabled() || i + 2 >= cgraph->n_nodes) {
+        return 0;
+    }
+    ggml_tensor * n0  = cgraph->nodes[i];
+    ggml_tensor * n1  = cgraph->nodes[i + 1];
+    ggml_tensor * glu = cgraph->nodes[i + 2];
+    if (n0->op != GGML_OP_MUL_MAT || n1->op != GGML_OP_MUL_MAT || glu->op != GGML_OP_GLU) {
+        return 0;
+    }
+    if (ggml_get_glu_op(glu) != GGML_GLU_OP_SWIGLU || ggml_get_op_params_i32(glu, 1) != 0) {
+        return 0;
+    }
+    ggml_tensor * gate_mm = nullptr;
+    ggml_tensor * up_mm   = nullptr;
+    if (glu->src[0] == n0 && glu->src[1] == n1) {
+        gate_mm = n0; up_mm = n1;
+    } else if (glu->src[0] == n1 && glu->src[1] == n0) {
+        gate_mm = n1; up_mm = n0;
+    } else {
+        return 0;
+    }
+    const ggml_tensor * x   = gate_mm->src[1];
+    const ggml_tensor * gw  = gate_mm->src[0];
+    const ggml_tensor * uw  = up_mm->src[0];
+    if (up_mm->src[1] != x || x->type != GGML_TYPE_F32 || !ggml_is_contiguous(x) || x->ne[2] != 1 || x->ne[3] != 1) {
+        return 0;
+    }
+    if (glu->type != GGML_TYPE_F32 || !ggml_is_contiguous(glu)) {
+        return 0;
+    }
+    const int64_t K = x->ne[0];
+    const int64_t T = x->ne[1];
+    const int64_t N = gate_mm->ne[0];
+    if (T < ggml_cuda_volta_swiglu_min_tokens() || gate_mm->ne[1] != T || up_mm->ne[1] != T ||
+            up_mm->ne[0] != N || glu->ne[0] != N || glu->ne[1] != T) {
+        return 0;
+    }
+    if (gw->ne[0] != K || gw->ne[1] != N || uw->ne[0] != K || uw->ne[1] != N ||
+            !ggml_cuda_qpn_is_repacked(gw) || !ggml_cuda_qpn_is_repacked(uw)) {
+        return 0;
+    }
+    int out_nodes[] = { i + 2 };
+    if (!ggml_can_fuse_subgraph(cgraph, i, { GGML_OP_MUL_MAT, GGML_OP_MUL_MAT, GGML_OP_GLU }, { i + 2 }) ||
+            !ggml_cuda_check_fusion_memory_ranges(cgraph, i, 3, out_nodes, 1)) {
+        return 0;
+    }
+
+    const cudaStream_t stream = cuda_ctx->stream();
+    ggml_cuda_pool_alloc<half> w_alloc(cuda_ctx->pool());
+    ggml_cuda_pool_alloc<half> x_alloc(cuda_ctx->pool());
+    w_alloc.alloc((size_t) 2*N*K);
+    if (!ggml_cuda_qpn_to_fp16_interleaved_pair(gw, uw, w_alloc.get(), stream)) {
+        return 0;
+    }
+    x_alloc.alloc((size_t) T*K);
+    const auto to_fp16 = ggml_get_to_fp16_cuda(GGML_TYPE_F32);
+    GGML_ASSERT(to_fp16 != nullptr);
+    to_fp16(x->data, x_alloc.get(), T*K, stream);
+    if (!ggml_cuda_volta_cutlass_swiglu_f16acc_pair(x_alloc.get(), w_alloc.get(), (float *) glu->data,
+            (int) T, (int) N, (int) K, stream)) {
+        return 0;
+    }
+    CUDA_CHECK(cudaGetLastError());
+    return 2;
+}
+
 static int ggml_cuda_try_fuse(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgraph, int i) {
 
     static bool disable_fusion = getenv("GGML_CUDA_DISABLE_FUSION") != nullptr && std::atoi(getenv("GGML_CUDA_DISABLE_FUSION"));
@@ -5612,6 +5873,8 @@ static int ggml_cuda_try_fuse(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph 
     }
 
     ggml_tensor * node = cgraph->nodes[i];
+
+    if (const int n_skip = ggml_cuda_try_fuse_volta_swiglu_prefill(cuda_ctx, cgraph, i)) { return n_skip; }
 
     if (const int n_skip = ggml_cuda_try_fuse_glue(cuda_ctx, cgraph, i)) { return n_skip; }
 
@@ -9149,6 +9412,12 @@ static bool ggml_backend_cuda_device_supports_op(ggml_backend_dev_t dev, const g
                    ggml_is_contiguous(op->src[1]) && ggml_is_contiguous(op->src[2]);
         case GGML_OP_QSA_UNION:
             return ggml_cuda_qsa_union_supported(op);
+        case GGML_OP_KV_BOX_UPDATE:
+            return op->src[0] && op->src[1] && op->src[2] && op->src[3] &&
+                   (op->src[0]->type == GGML_TYPE_F16 || op->src[0]->type == GGML_TYPE_Q8_0) &&
+                   op->src[1]->type == GGML_TYPE_I64 &&
+                   op->src[2]->type == GGML_TYPE_F32 && op->src[3]->type == GGML_TYPE_F32 &&
+                   op->type == GGML_TYPE_F32 && ggml_is_contiguous(op->src[2]) && ggml_is_contiguous(op->src[3]);
 
         default:
             return false;
@@ -9404,6 +9673,43 @@ static void ggml_backend_cuda_p2p_ar_finish(void * ar, ggml_backend_t backend, s
 // fattn-verify-stream.cu
 void ggml_cuda_fattn_verify_stream_limits(int * min_keys, int * max_tok);
 
+// [FMM2] Muse-Glimmer global-layer FMM-2 index hooks: reset an arena and ingest the pages closed before a ubatch
+static void ggml_backend_cuda_fmm2_reset(ggml_backend_t backend, ggml_tensor * state, int64_t kv_size) {
+    if (state == nullptr || state->buffer == nullptr || !ggml_backend_buffer_is_cuda(state->buffer)) {
+        return;
+    }
+    const int dev = ((ggml_backend_cuda_buffer_context *) state->buffer->context)->device;
+    cudaStream_t stream = nullptr;
+    bool sync = true;
+    if (backend != nullptr && ggml_backend_is_cuda(backend)) {
+        ggml_backend_cuda_context * ctx = (ggml_backend_cuda_context *) backend->context;
+        if (ctx->device == dev) {
+            stream = ctx->stream();
+            sync   = false;
+        }
+    }
+    ggml_cuda_fmm2_reset_device(state, kv_size, dev, stream, sync);
+}
+
+static bool ggml_backend_cuda_fmm2_ingest(ggml_backend_t backend, ggml_tensor * state, ggml_tensor * k, ggml_tensor * v,
+        int64_t pos_begin, int64_t pos_end, int64_t * seeded_io, int64_t pos0, int64_t kv_size) {
+    if (backend == nullptr || !ggml_backend_is_cuda(backend) || state == nullptr || k == nullptr || v == nullptr ||
+            seeded_io == nullptr) {
+        return false;
+    }
+    if (state->buffer == nullptr || !ggml_backend_buffer_is_cuda(state->buffer) ||
+            k->buffer == nullptr || !ggml_backend_buffer_is_cuda(k->buffer) ||
+            v->buffer == nullptr || !ggml_backend_buffer_is_cuda(v->buffer)) {
+        return false;
+    }
+    ggml_backend_cuda_context * ctx = (ggml_backend_cuda_context *) backend->context;
+    const int dev = ((ggml_backend_cuda_buffer_context *) state->buffer->context)->device;
+    if (dev != ctx->device) {
+        return false;
+    }
+    return ggml_cuda_fmm2_ingest_ctx(*ctx, state, k, v, pos_begin, pos_end, seeded_io, pos0, kv_size);
+}
+
 static void * ggml_backend_cuda_reg_get_proc_address(ggml_backend_reg_t reg, const char * name) {
     GGML_UNUSED(reg);
     if (strcmp(name, "ggml_backend_upload_nosync") == 0) {
@@ -9468,6 +9774,12 @@ static void * ggml_backend_cuda_reg_get_proc_address(ggml_backend_reg_t reg, con
     }
     if (strcmp(name, "ggml_backend_cuda_fattn_stream_limits") == 0) {
         return (void *)ggml_cuda_fattn_verify_stream_limits;
+    }
+    if (strcmp(name, "ggml_backend_cuda_fmm2_ingest") == 0) {
+        return (void *)ggml_backend_cuda_fmm2_ingest;
+    }
+    if (strcmp(name, "ggml_backend_cuda_fmm2_reset") == 0) {
+        return (void *)ggml_backend_cuda_fmm2_reset;
     }
     if (strcmp(name, "ggml_backend_cuda_diffusion_sample") == 0) {
         return (void *)ggml_cuda_diffusion_sample;

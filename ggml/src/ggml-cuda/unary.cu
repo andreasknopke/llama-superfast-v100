@@ -847,8 +847,7 @@ static __global__ void cont_sigmoid_mul_qpn_f32(const char * gate, const float *
     }
 }
 
-void ggml_cuda_op_cont_sigmoid_mul(ggml_backend_cuda_context & ctx, const ggml_tensor * cont, const ggml_tensor * sigmoid, ggml_tensor * mul) {
-    const ggml_tensor * gate = cont->src[0];
+void ggml_cuda_op_sigmoid_mul(ggml_backend_cuda_context & ctx, const ggml_tensor * gate, const ggml_tensor * sigmoid, ggml_tensor * mul) {
     const ggml_tensor * attn = mul->src[0] == sigmoid ? mul->src[1] : mul->src[0];
     GGML_ASSERT(gate->type == GGML_TYPE_F32 && attn->type == GGML_TYPE_F32 && mul->type == GGML_TYPE_F32);
     GGML_ASSERT(ggml_is_contiguous(mul) && ggml_nelements(gate) == ggml_nelements(mul) && ggml_are_same_shape(attn, mul));
@@ -876,6 +875,10 @@ void ggml_cuda_op_cont_sigmoid_mul(ggml_backend_cuda_context & ctx, const ggml_t
         (const char *) gate->data, (const float *) attn->data, (float *) mul->data, n,
         gate->ne[0], gate->ne[1], gate->ne[2], gate->nb[0], gate->nb[1], gate->nb[2], gate->nb[3],
         attn->ne[0], (int64_t) (attn->nb[1]/sizeof(float)));
+}
+
+void ggml_cuda_op_cont_sigmoid_mul(ggml_backend_cuda_context & ctx, const ggml_tensor * cont, const ggml_tensor * sigmoid, ggml_tensor * mul) {
+    ggml_cuda_op_sigmoid_mul(ctx, cont->src[0], sigmoid, mul);
 }
 
 // qwen4exp's QSA indexer score sum over its heads, RELU -> CONT of head 0 -> ADD of each further head in order

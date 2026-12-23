@@ -37,6 +37,8 @@ Against upstream at `403f06f`, one line each. The design, the measurements and t
 
 **Speed**
 
+- **Volta fast path for Muse-Glimmer (`D=128`, GQA=16)**: CUTLASS SM70 FP16-accumulate prefill GEMMs (from 4K-token ubatches), a fused interleaved gate+up SwiGLU GEMM, a D=128/GQA=16 Q8_0/F16 streaming verify kernel, whole-cache decode graphs for the 13 global NoPE layers, and FMM-2 cluster prefill attention for those 13 layers past 16K tokens (1682 tok/s at a 507K-token prompt on top of RidgeFill; `LLAMA_MUSE_FMM2=0` turns it off). ([§0](CHANGES.md#0-volta-fast-path-for-muse-glimmer-1.5-30b))
+- **Muse-Glimmer 1.5 30B vs volta-revival-dense on one V100**: prefill/decode curves to 512K prompts, elapsed quality checks and charts in [benches/muse-v100-volta-revival](benches/muse-v100-volta-revival/README.md).
 - **Faster prefill on repacked weights**: the fp16 expansion decodes straight from the repacked layout, products of 129–191 tokens go to MMQ. ([§2](CHANGES.md#2-faster-prefill-on-repacked-weights))
 - **Prompt work kept on the GPU**: DFlash2 features, checkpoints and prompt-cache saves no longer cross the host link every ubatch. ([§3](CHANGES.md#3-prompt-work-kept-on-the-gpu))
 - **Short prompts**: 32-token matvec passes and no CUDA graph capture for prompt shapes, the first token 15–20% sooner. ([§9](CHANGES.md#9-short-prompts-32-token-passes-no-graph-capture-for-prompts))
